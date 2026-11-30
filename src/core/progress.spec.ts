@@ -14,10 +14,14 @@ import {
   rolloverDailyIfNeeded
 } from './progress'
 import { todayStr } from '@/utils/time'
-import { DAILY_TASKS } from '@/data/quests'
+import { DAILY_TASKS, MAIN_QUESTS } from '@/data/quests'
 import { useQuestsStore } from '@/stores/quests'
 import { useResourcesStore } from '@/stores/resources'
+import { useUiStore } from '@/stores/ui'
 import { ACHIEVEMENTS } from '@/data/achievements'
+import { MAX_MAJOR } from '@/data/realms'
+import { SUB_LEVELS } from '@/data/constants'
+import { toNum } from '@/utils/gnum'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -100,6 +104,41 @@ describe('主线任务同根补扫也应推进', () => {
     player.$patch({ major: 1 }) // 出生任务 realm_0_2(炼气二层)已满足
     checkStateAchievements()
     expect(quests.mainIdx, '出生任务应被补扫完成并把主线前推一步').toBe(1)
+  })
+})
+
+/**
+ * 主线走到尽头就不该再发赏。
+ *
+ * 末章「万道之祖」达成后 `advanceMain` 曾停在 `length - 1`(末章自己那一格),
+ * 于是 `checkMainQuest` 每拍重判「末章已达成」→ 再发一次赏 → 再前推(原地不动)。
+ * 触发面不是只在下一次突破:`engine` 每 30 秒周期性 `checkStateAchievements`,
+ * 战斗与离线结算里每笔 `track` 也会各判一次，所以只要末章已领，赏就会一直刷。
+ */
+describe('主线已尽之后不再发赏', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('末章领完再扫一遍,灵石与提示都不再涨', () => {
+    const player = usePlayerStore()
+    const quests = useQuestsStore()
+    const resources = useResourcesStore()
+    const ui = useUiStore()
+    // 站在末章:境界已够末章的 cond,只差这一次发赏
+    player.$patch({ major: MAX_MAJOR, sub: SUB_LEVELS - 1 })
+    quests.$patch({ mainIdx: MAIN_QUESTS.length - 1 })
+
+    checkStateAchievements()
+    expect(quests.mainIdx, '末章领完须落到「已尽」').toBe(MAIN_QUESTS.length)
+    const stoneAfterLast = toNum(resources.spiritStone)
+    const mainToasts = (): string[] => ui.toasts.map(t => t.text).filter(t => t.includes('主线已成「'))
+
+    expect(mainToasts(), '末章那一次仍要报').toHaveLength(1)
+    for (let i = 0; i < 3; i += 1) {
+      ui.toasts.length = 0
+      checkStateAchievements()
+      expect(mainToasts(), '已尽之后不得再报「主线已成」').toHaveLength(0)
+      expect(toNum(resources.spiritStone), '已尽之后不得再发赏').toBe(stoneAfterLast)
+    }
   })
 })
 

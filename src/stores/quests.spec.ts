@@ -201,13 +201,15 @@ describe('任务与日课公共写入边界', () => {
     expect(quests.dailyDelta('kills')).toBe(3)
   })
 
-  it('主线推进止于终点:不会推成 currentMainQuest=undefined', () => {
+  it('主线推进止于终点:推成 length 后 currentMainQuest=undefined,再推不再前进', () => {
     const quests = useQuestsStore()
     quests.$patch({ mainIdx: MAIN_QUESTS.length - 1 })
     quests.advanceMain()
+    expect(quests.mainIdx, '末章领完须走到「已尽」这一格').toBe(MAIN_QUESTS.length)
+    expect(quests.currentMainQuest).toBeUndefined()
     quests.advanceMain()
-    expect(quests.mainIdx).toBe(MAIN_QUESTS.length - 1)
-    expect(quests.currentMainQuest).toBe(MAIN_QUESTS[MAIN_QUESTS.length - 1])
+    quests.advanceMain()
+    expect(quests.mainIdx, '已尽之后再推不得越界').toBe(MAIN_QUESTS.length)
   })
 
   it('日课标记只认目录并去重:野 id 与重复写入都不进 done', () => {
