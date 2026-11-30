@@ -66,7 +66,18 @@ const MIME = {
 function startServer() {
   return new Promise(resolveServer => {
     const server = createServer((req, res) => {
-      const url = decodeURIComponent((req.url || '/').split('?')[0])
+      /*
+       * `decodeURIComponent` 对非法的百分号转义会抛,而它排在下面那个 try 之外 ——
+       * 一次畸形请求就能把 Node 进程带走,整份验收随之中断(且报出来的是脚本崩溃,
+       * 看不出是浏览器请求错了)。故先把解码单独兜住,解不开按 400 回掉。
+       */
+      let url
+      try {
+        url = decodeURIComponent((req.url || '/').split('?')[0])
+      } catch {
+        res.writeHead(400).end('bad url')
+        return
+      }
       const rel = url === '/' ? 'index.html' : url.replace(/^\/+/, '')
       if (rel.includes('..')) {
         res.writeHead(400).end('bad path')
