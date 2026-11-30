@@ -79,7 +79,16 @@ export const useQuestsStore = defineStore(
       // 成就是集合语义:与 unlockAchievement 同口径去重;只留认得的 id(野 id 画不出来却照样计数)
       const achievementIds = new Set(ACHIEVEMENTS.map(a => a.id))
       achieved.value = [...new Set(asStringArray(achieved.value))].filter(id => achievementIds.has(id))
-      const maxIdx = Math.max(0, MAIN_QUESTS.length - 1)
+      /*
+       * 主线下标的合法值域是 `0..MAIN_QUESTS.length`,**比末章多一格**。
+       *
+       * 末章自己也是一条要发赏的主线,`mainIdx === length - 1` 表示「末章还没领」。
+       * 从前这里夹到 `length - 1`,与 `advanceMain` 的同一把尺叠在一起，
+       * 等于永远停在「末章待领」:`checkMainQuest` 每拍都判末章已达成、
+       * 发一次赏、再 `advanceMain()` 原地不动 —— 主线已尽之后仍不停弹「主线已成」。
+       * 夹到 `length` 才留得出「已尽」这个终态(见 `advanceMain`)。
+       */
+      const maxIdx = MAIN_QUESTS.length
       mainIdx.value = Math.min(Math.floor(asFiniteNumber(mainIdx.value, 0, 0)), maxIdx)
       const d = asObjectOrNull<{ date?: unknown; base?: unknown; done?: unknown }>(daily.value)
       /*
@@ -202,9 +211,15 @@ export const useQuestsStore = defineStore(
       return true
     }
 
+    /**
+     * 主线前推一步。`mainIdx === MAIN_QUESTS.length` 即「主线已尽」这个终态。
+     *
+     * 上界取 `length` 而不是 `length - 1`:末章自己也要被领一次,
+     * 领完才该前进到「没有下一章」。夹在 `length - 1` 会让末章永远停在待领位,
+     * `checkMainQuest` 的循环每拍都重发一次末章赏(见 `sanitize` 的同一处)。
+     */
     function advanceMain(): void {
-      const last = MAIN_QUESTS.length - 1
-      if (mainIdx.value < last) mainIdx.value += 1
+      if (mainIdx.value < MAIN_QUESTS.length) mainIdx.value += 1
     }
 
     function ownTitle(id: string): boolean {
