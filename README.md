@@ -177,7 +177,7 @@ docker run -d -p 8080:80 yunyin-xiuxian
 | lucide-vue-next | 0.577 | 图标库                                      |
 | Vitest          | 5     | 单元测试与平衡审计（全量 503 个 spec）        |
 | Capacitor       | 8     | Android 客户端打包                          |
-| Electron        | 42    | Windows 桌面客户端打包（electron-builder）  |
+| Electron        | 45    | Windows 桌面客户端打包（electron-builder）  |
 
 ## 项目结构
 
