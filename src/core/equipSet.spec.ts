@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { activeSets, setCounts, hasActiveSet, equipSetDef, ASTRAL_SET_SHIELD, ACCESSORY_SET_LIFESTEAL } from './equipSet'
 import { EQUIPMENT_TEMPLATES } from '@/data/equipment'
+import { stripHtmlComments } from '@/testing/sourceText'
 import type { EquipmentInstance, QualityId } from '@/types'
 
 function inst(uid: string, templateId: string): EquipmentInstance {
@@ -89,7 +90,7 @@ describe('装备共鸣(equipSet)', () => {
     expect(Math.max(...requireds), '要有三件套在,这条才有意义').toBeGreaterThan(2)
     // 只查渲染行:先剥掉 <!-- --> 注释,否则注释里的措辞会让断言假绿
     const raw = readFileSync(resolve(__dirname, '../views/InventoryView.vue'), 'utf8')
-    const body = raw.replace(/<!--[\s\S]*?-->/g, '')
+    const body = stripHtmlComments(raw)
     const row = body.split('\n').find(l => l.includes('>装备共鸣'))
     expect(row, '渲染出来的小标题那一行找不到 —— 结构变了?').toBeTruthy()
     expect(row, '小标题又把件数写死了').not.toContain('同组两件即共鸣')

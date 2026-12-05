@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { PEAK_LABEL, peakLabel } from './peakLabel'
 import { buildingPeakToast } from './buildingText'
 import { gongfaPeakLabel } from './gongfaText'
@@ -57,11 +58,3 @@ describe('圆满状态词 · 一份出处', () => {
 })
 
 /** 剥掉注释:注释里提到这个词不算玩家可见文案 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map(line => line.replace(/(^|[^:])\/\/.*$/, '$1'))
-    .join('\n')
-}

@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { IMAGES, MANSIONS } from '@/data/xiangxiu'
+import { stripBlockComments, stripHtmlComments, stripSourceComments } from '@/testing/sourceText'
 import { REGIONS, regionDef } from '@/data/regions'
 import { worldOf } from '@/data/realms'
 import { useGameStore } from '@/stores/game'
@@ -119,10 +120,7 @@ describe('星象 · 接线', () => {
 
   it('历练页与界域志都看得见今日星象', () => {
     for (const file of ['../views/AdventureView.vue', '../views/RealmCodexView.vue']) {
-      const src = readFileSync(resolve(__dirname, file), 'utf8')
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/.*$/gm, '')
+      const src = stripSourceComments(readFileSync(resolve(__dirname, file), 'utf8'))
       expect(src, `${file} 没有显示今日星象`).toContain('todayMansion')
     }
   })
@@ -258,12 +256,8 @@ describe('星象 · 值日定向(A-2)', () => {
   })
 
   it('历练页与 store 共用同一份定向判据,不各自重写余额比较', () => {
-    const view = readFileSync(resolve(__dirname, '../views/AdventureView.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-    const store = readFileSync(resolve(__dirname, '../stores/player.ts'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const view = stripBlockComments(stripHtmlComments(readFileSync(resolve(__dirname, '../views/AdventureView.vue'), 'utf8')))
+    const store = stripSourceComments(readFileSync(resolve(__dirname, '../stores/player.ts'), 'utf8'))
     expect(view, '定向按钮必须复用纯判据').toContain('mansionRedirectCheck(')
     expect(view, '界面不许再自己比较 300 灵石余额').not.toContain('resources.hasStone(gn(MANSION_REDIRECT_COST))')
     expect(store, 'store 定向动作必须复用同一判据').toContain('mansionRedirectCheck(')

@@ -4,6 +4,7 @@
  * 故障注入:把 EnlightenmentModal 改回自己铺浮层 / 删掉某个 title / 删掉 @close,对应用例红。
  */
 import { pageTitle } from '@/ui/pageTitle'
+import { stripHtmlComments, stripSourceComments } from '@/testing/sourceText'
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -24,10 +25,7 @@ const FILES = walk(SRC)
   .map(f => ({
     path: relative(SRC, f).replace(/\\/g, '/'),
     // 剥掉注释,判据只看代码
-    src: readFileSync(f, 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '')
+    src: stripSourceComments(readFileSync(f, 'utf8'))
   }))
 
 const BASE_MODAL = 'components/common/BaseModal.vue'
@@ -731,7 +729,7 @@ describe('存档 · 退出前须刷盘', () => {
      * 于是断言比的是两个注释位置。这类「判据把自己的说明文字算进去」的坑,
      * `edgeStatesShape` 与 `testTitleNumbers` 都踩过。
      */
-    const tpl = src.slice(0, src.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '')
+    const tpl = stripHtmlComments(src.slice(0, src.indexOf('<script')))
     const savesAt = tpl.indexOf('进度已保存')
     const failedAt = tpl.indexOf('进度未存下')
     expect(failedAt, '找不到「进度未存下」那一支').toBeGreaterThan(-1)

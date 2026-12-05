@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gn } from '@/utils/gnum'
+import { stripSourceComments } from '@/testing/sourceText'
 import type { CombatantSnap } from '@/types'
 import { playerMatchups } from './playerMatchup'
 
@@ -69,7 +70,7 @@ describe('本世对局 · playerMatchups', () => {
 
 describe('采样场次 · 一处出', () => {
   // 文案「每类 N 场估算」与模拟实算须读同一枚
-  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '')
+  const strip = stripSourceComments
 
   it('默认值与回落兜底都走 MATCHUP_SAMPLE_RUNS,不再手抄 60', () => {
     const src = strip(readFileSync(resolve(__dirname, 'playerMatchup.ts'), 'utf8'))

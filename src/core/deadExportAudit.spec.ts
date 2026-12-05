@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { scriptBlockOf, templateOf } from '@/testing/sourceText'
 
 const SRC = resolve(__dirname, '..')
 
@@ -66,7 +67,7 @@ function walk(dir: string, out: string[] = []): string[] {
 function scriptOf(path: string): string {
   const text = readFileSync(path, 'utf8')
   if (!path.endsWith('.vue')) return text
-  return /<script[^>]*>([\s\S]*?)<\/script>/.exec(text)?.[1] ?? ''
+  return scriptBlockOf(path, text)
 }
 
 function hasExportModifier(node: ts.Node): boolean {
@@ -132,7 +133,7 @@ function scanExports(): { dead: DeadExport[]; specOnly: DeadExport[]; scanned: n
     visit(sf)
     // .vue 模板里的表达式也算使用
     if (file.endsWith('.vue')) {
-      const template = readFileSync(file, 'utf8').replace(/<script[^>]*>[\s\S]*?<\/script>/g, '')
+      const template = templateOf(file, readFileSync(file, 'utf8'))
       // 只数表达式里的词:整篇扫会把标签名当标识符(`<div>` 会让 gnum.div 看似有人用)
       const exprs: string[] = []
       for (const m of template.matchAll(/\{\{([\s\S]*?)\}\}/g)) exprs.push(m[1]!)

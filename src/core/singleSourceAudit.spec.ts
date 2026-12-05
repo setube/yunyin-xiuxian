@@ -3,6 +3,7 @@
  * 界面重算时数值照样对,行为测试看不见。
  */
 import { describe, expect, it } from 'vitest'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 
 const SOURCES = import.meta.glob(
   [
@@ -126,12 +127,6 @@ const ALL_SOURCES = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../**/*.spe
 }) as Record<string, string>
 
 /** 去掉注释:注释不算「又写了一份」 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
-}
 
 describe('同源审计 · 词条能长在哪(议题 #22)', () => {
   /**

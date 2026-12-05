@@ -16,6 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 
 /*
  * 两类落点都扫:模板(.vue)与文案层(.ts 的 *Text 模块)。
@@ -59,14 +60,6 @@ const SAME_ITEM_CARDS: readonly { file: string; marker: string }[] = [
 ]
 
 /** 剥掉 HTML 与 JS 注释:注释里提到「尚差」不算玩家可见文案 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map(line => line.replace(/(^|[^:])\/\/.*$/, '$1'))
-    .join('\n')
-}
 
 export interface Bare {
   file: string

@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import type { CombatRules, CombatantSnap } from '@/types'
 import { mulberry32, RandomService } from '@/utils/random'
 import { toNum } from '@/utils/gnum'
+import { stripSourceComments } from '@/testing/sourceText'
 import { CELESTIAL_WORLDS, MUTATION_FOES, TRIAL_FOES } from '@/data/endgame'
 import { PACTS } from '@/data/pacts'
 import { MUTATORS } from '@/data/mutators'
@@ -339,7 +340,7 @@ describe('契约机制单元', () => {
 
 describe('剑意层数与门槛 · 一处出', () => {
   // 层数须等于判定项数,百分比须读成形门槛
-  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '')
+  const strip = stripSourceComments
 
   it('层数是判定项的推导,不是另写的一份', () => {
     const pure = swordPurity({}, 0, null)

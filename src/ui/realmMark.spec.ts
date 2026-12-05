@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { SECRET_REALMS } from '@/data/secretRealms'
+import { stripHtmlComments } from '@/testing/sourceText'
 import { gainOf, healPosOf, isTopGain, realmEntryLabel, realmMark, realmMarks } from './realmMark'
 
 const ROOT = resolve(__dirname, '../..')
@@ -122,7 +123,7 @@ describe('秘境形制 · 四、界面接上了', () => {
    */
   it('模板不再逐格重算同一处的纯函数', () => {
     // 剥掉 HTML 注释:那段注释里正好写着旧写法 `realmMark(r).label`,不剥会把注释当成代码
-    const tpl = CARD.slice(CARD.indexOf('<template>'), CARD.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '')
+    const tpl = stripHtmlComments(CARD.slice(CARD.indexOf('<template>'), CARD.indexOf('<script')))
     for (const fn of ['realmMark(', 'isTopGain(', 'entryCostText(', 'entryShortfallOf(']) {
       expect(tpl, `模板里还在调 ${fn}`).not.toContain(fn)
     }

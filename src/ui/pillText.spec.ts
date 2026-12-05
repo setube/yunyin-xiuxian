@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { stripSourceComments as strip } from '@/testing/sourceText'
 import { craftOkToast, craftShortToast, pillGoneToast, pillTakenToast, recipeMasteryText } from './pillText'
 
 describe('丹药提示 · 文言仍报清药力与枚数', () => {
@@ -36,13 +37,6 @@ describe('丹药提示 · 文言仍报清药力与枚数', () => {
  */
 describe('丹方熟练度 · 三态读数一处出', () => {
   const read = (p: string): string => readFileSync(resolve(__dirname, p), 'utf-8')
-  const strip = (src: string): string =>
-    src
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .split('\n')
-      .map(l => l.replace(/(^|[^:])\/\/.*$/, '$1'))
-      .join('\n')
 
   it('三档读数', () => {
     expect(recipeMasteryText(0)).toBe('未得方')
