@@ -48,7 +48,7 @@ const TIMED_FAMILIES: PillFamily[] = ['exp', 'qi', 'lifespan', 'wudao', 'tempo']
 
 function textWidth(s: string): number {
   let n = 0
-  for (const ch of s) n += /[⺀-鿿　-〿＀-￯]/.test(ch) ? 2 : 1
+  for (const ch of s) n += /[\u2E80-\u9FFF\u3000-\u303F\uFF00-\uFFEF]/.test(ch) ? 2 : 1
   return n
 }
 function padR(s: string, n: number): string {

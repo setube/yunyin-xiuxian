@@ -14,6 +14,10 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# 最小权限:三个构建 job 只读仓库;唯一要写的是 release job 上传资产,它单独声明 contents: write
+permissions:
+  contents: read
+
 jobs:
   # 版本闸门:tag 须与 package.json 一致(APK 的 versionName/versionCode 由 android/app/build.gradle 从 package.json 读)
   guard:

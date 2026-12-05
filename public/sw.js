@@ -75,7 +75,7 @@ self.addEventListener('install', (event) => {
            * 比事后按文件名猜 `-legacy-` 稳(名字是构建器给的,不保证不变)。
            */
           const refs = new Set()
-          for (const tag of html.match(/<script\b[^>]*>/g) ?? []) {
+          for (const tag of html.match(/<script\b[^>]*>/gi) ?? []) {
             if (/\bnomodule\b/.test(tag)) continue
             const src = /\bsrc="([^"]+\.js)"/.exec(tag)
             if (src) refs.add(src[1])
