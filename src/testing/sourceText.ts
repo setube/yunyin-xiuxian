@@ -40,9 +40,20 @@ export function stripLineComments(src: string): string {
   return src.replace(LINE_COMMENT, '$1')
 }
 
-/** 三种注释一起去掉:模板注释 + 块注释 + 行注释 */
+/**
+ * 三种注释一起去掉:模板注释 + 块注释 + 行注释。
+ *
+ * 三者要**轮着剥到整轮无变化**,而不是各剥一次:一次剥离会拼出另一种注释的开头 ——
+ * `<!--` 里的 `/*` 被块注释那段吃掉后留下 `-->`,行注释里写着的 `<!--` 又可能凑成块注释。
+ * 各剥一次时,先剥的那一种留下后一种的残片,残片里的旧写法照样会被当成代码读。
+ */
 export function stripSourceComments(src: string): string {
-  return stripLineComments(stripBlockComments(stripHtmlComments(src)))
+  let out = src
+  for (;;) {
+    const next = stripLineComments(stripBlockComments(stripHtmlComments(out)))
+    if (next === out) return out
+    out = next
+  }
 }
 
 /**
