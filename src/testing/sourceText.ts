@@ -45,6 +45,14 @@ export function stripSourceComments(src: string): string {
   return stripLineComments(stripBlockComments(stripHtmlComments(src)))
 }
 
+/**
+ * 把模板注释替换成等长空白(换行保留)。
+ * 判据要报行号时用它:删掉注释会让后面的行号整体前移。
+ */
+export function blankHtmlComments(src: string): string {
+  return src.replace(HTML_COMMENT, comment => comment.replace(/[^\n]/g, ' '))
+}
+
 /** 去掉标签,只留标签之间的文字(用于「这颗按钮自己写了什么」这类判据) */
 export function stripHtmlTags(src: string): string {
   return stripUntilStable(src, HTML_TAG)

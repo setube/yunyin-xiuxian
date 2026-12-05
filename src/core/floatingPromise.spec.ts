@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
+import { blankHtmlComments } from '@/testing/sourceText'
 
 const SRC = resolve(__dirname, '..')
 
@@ -50,7 +51,7 @@ const HANDLED = /(?:await|void|return|yield)\s*$|[=(,?:!]\s*$|=>\s*$/
 function scanFile(path: string, asyncFns: Set<string>): string[] {
   const out: string[] = []
   // .vue 的模板注释 <!-- --> 先剔成等长空白,行号不错位
-  const text = readFileSync(path, 'utf8').replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '))
+  const text = blankHtmlComments(readFileSync(path, 'utf8'))
   const lines = text.split('\n')
   let inBlock = false
   lines.forEach((raw, i) => {
