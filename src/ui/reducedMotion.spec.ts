@@ -166,7 +166,7 @@ describe('减少动效 · 两个块都要在,且保留 animationend 的前提', 
     for (const sel of ['luster-sheen::after', 'q-aura-sheen::after']) {
       // 每条选择器都须出现两次:一次在 @media 块里(不带 .reduce-motion 前缀),
       // 一次在 .reduce-motion 块里(带前缀)
-      const all = [...CSS.matchAll(new RegExp(`\\.${sel.replace(/::/g, '::')}[^{]*\\{`, 'g'))]
+      const all = [...CSS.matchAll(new RegExp(`\\.${sel}[^{]*\\{`, 'g'))]
       expect(all.length, `.${sel} 的规则数不足 —— 原始定义 + 两个块应当至少三处`).toBeGreaterThanOrEqual(3)
       expect(CSS, `.${sel} 缺了 .reduce-motion 那一份`).toContain(`.reduce-motion .${sel.replace('::after', '')}::after`)
     }
