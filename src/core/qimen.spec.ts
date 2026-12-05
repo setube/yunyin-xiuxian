@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { GATES, gateDef } from '@/data/qimen'
+import { stripSourceComments } from '@/testing/sourceText'
 import { usePlayerStore } from '@/stores/player'
 import { useEndgameStore } from '@/stores/endgame'
 import { expeditionRules, forecastExpedition, startWorldExpedition } from './expedition'
@@ -134,10 +135,7 @@ describe('择门 · 预估与实战同源', () => {
 
 describe('择门 · 接线', () => {
   it('远征准备里能择门,且预估把门算进去了', () => {
-    const src = readFileSync(resolve(__dirname, '../components/celestial/ExpeditionPanel.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../components/celestial/ExpeditionPanel.vue'), 'utf8'))
     // 择门改成洛书九宫盘:门从盘面取(盘面再按宫位查数据层),不再是平铺的 `in GATES`
     expect(src, '择门应画九宫盘').toContain('palaceBoard()')
     expect(src, '九宫盘上的门要能点选').toContain('prepGate = cell.gate.id')
@@ -146,10 +144,7 @@ describe('择门 · 接线', () => {
   })
 
   it('界域志把九宫八门摊开了', () => {
-    const src = readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8'))
     expect(src).toContain('in GATES')
   })
 })

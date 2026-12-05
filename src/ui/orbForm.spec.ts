@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { orbForm, orbParticleIndexes, orbRingIndexes } from './orbForm'
 import { WORLDS, MAX_MAJOR, worldOf } from '@/data/realms'
+import { stripBlockComments, stripHtmlComments } from '@/testing/sourceText'
 
 const ROOT = resolve(__dirname, '../..')
 const ORB = readFileSync(resolve(ROOT, 'src/components/common/CultivationOrb.vue'), 'utf-8')
@@ -174,12 +175,12 @@ describe('法球形制 · 二、组件接上了', () => {
      * 注释要先剥掉:那段解释哑类的注释里正好写着 `orb-root--${form.rings}`,
      * 不剥的话会把注释当成代码去查,永远报一处不存在的缺口。
      */
-    const stripComments = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const stripComments = (t: string): string => stripBlockComments(stripHtmlComments(t))
     const code = stripComments(ORB)
     const css = readFileSync(resolve(ROOT, 'src/style.css'), 'utf-8') + code
     const prefixes = [...code.matchAll(/`([a-z][a-z0-9-]*--)\$\{/g)].map(m => m[1]!)
     for (const prefix of prefixes) {
-      const hasVariant = new RegExp(`\\.${prefix.replace(/[-]/g, '\\-')}`).test(css)
+      const hasVariant = new RegExp(`\\.${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(css)
       expect(hasVariant, `CultivationOrb 拼出了 ${prefix}* 的类名,但样式里没有任何 ${prefix} 变体`).toBe(true)
     }
     // 防空转:组件确实还挂着至少一个动态类(未来若全删掉,本条应随之失效而非静默通过)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VEINS } from '@/data/veins'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { INSIGHT_DISCOUNT_CAP, INSIGHT_DISCOUNT_PER_POINT, INSIGHT_EFFECT_NAME } from '@/data/veins'
 import { formatPercent } from '@/utils/format'
 import { STAT_NAMES } from '@/data/statNames'
@@ -90,11 +91,3 @@ describe('灵脉卡面 · 状态词只从 veinText 取', () => {
 })
 
 /** 剥掉注释:注释里提到这些词不算玩家可见文案 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map(line => line.replace(/(^|[^:])\/\/.*$/, '$1'))
-    .join('\n')
-}

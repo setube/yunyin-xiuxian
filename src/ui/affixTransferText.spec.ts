@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AFFIXES } from '@/data/affixes'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { gn } from '@/utils/gnum'
 import {
   TRANSFER_LABELS,
@@ -176,12 +177,3 @@ describe('自动重铸 · 截断的词条名有全文退路', () => {
   })
 })
 
-/** 剥掉注释:注释里提到这个词不算玩家可见文案 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map(line => line.replace(/(^|[^:])\/\/.*$/, '$1'))
-    .join('\n')
-}

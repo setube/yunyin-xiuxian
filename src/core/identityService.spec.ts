@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { buildIdentity, IDENTITY_DEFAULT_EPITHET, IDENTITY_EMPTY } from './identityService'
 import { DAO_PATHS } from '@/data/endgame'
+import { stripSourceComments as strip } from '@/testing/sourceText'
 import { FORTUNE_EVENTS } from '@/data/events'
 import { usePlayerStore } from '@/stores/player'
 import { useQuestsStore } from '@/stores/quests'
@@ -141,13 +142,6 @@ describe('修行画像文案', () => {
  */
 describe('身份画像 · 空态词一份出处', () => {
   const read = (p: string): string => readFileSync(resolve(__dirname, p), 'utf-8')
-  const strip = (src: string): string =>
-    src
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .split('\n')
-      .map(l => l.replace(/(^|[^:])\/\/.*$/, '$1'))
-      .join('\n')
 
   it('空来由时返回那个常量', () => {
     setActivePinia(createPinia())

@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { QUALITIES } from '@/data/qualities'
+import { stripSourceComments } from '@/testing/sourceText'
 import { DAO_QUALITY_COLOR, DAO_QUALITY_NAME } from '@/data/pills'
 import { ELEMENTS } from '@/data/linggen'
 
@@ -163,10 +164,7 @@ const COLOR_UTILITY =
 
 /** 一段源码里引用了、色板里却没有的色名(注释里提到的不算) */
 function unknownColorRefs(src: string): string[] {
-  const code = src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+  const code = stripSourceComments(src)
   const out: string[] = []
   for (const m of code.matchAll(COLOR_UTILITY)) {
     const name = m[1]!

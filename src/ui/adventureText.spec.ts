@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { EXPLORE_BATTLE_INTERVAL, EXPLORE_MODES } from '@/data/constants'
+import { stripHtmlComments } from '@/testing/sourceText'
 import { cnNumber } from '@/utils/format'
 import { PETS } from '@/data/pets'
 import { exploreBattleGapSec, exploreDurationSec, exploreRewardMult } from '@/core/exploration'
@@ -177,7 +178,7 @@ describe('行程档位清单 · 表是唯一事实源', () => {
     expect(row, '渲染那一行找不到 modeSummary —— 被改回手打文案了?').toBeTruthy()
     expect(row, '那一行必须直接渲染 modeSummary,自己再拼一段就又是第二份真相源').toBe('      {{ modeSummary }}')
     // 模板正文(去注释)不许手打档位数或倍数
-    const body = tpl.replace(/<!--[\s\S]*?-->/g, '')
+    const body = stripHtmlComments(tpl)
     expect(body, '又把档位数手打进了文案').not.toMatch(/[二两三四五六七八九十]档里敌人差/)
     expect(body, '又把凶险跨度手打进了文案').not.toMatch(/敌人差了\s*[0-9.]+\s*倍/)
   })

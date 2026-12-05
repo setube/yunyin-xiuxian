@@ -7,9 +7,8 @@ import { readFileSync } from 'node:fs'
  * `not.toContain` 被注释误伤。此文件两条都在查 `HomeView.vue`,
  * 而注释里正可能出现「原先写『达成后自动领赏』,现改 rewardPreview(...)」这种说明。
  */
-const stripComments = (s: string): string =>
-  s.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
 import { resolve } from 'node:path'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { DAILY_TASKS } from '@/data/quests'

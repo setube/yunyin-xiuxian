@@ -5,6 +5,7 @@
  * 其余文案的数字可能来自别的表,硬对只会误报。
  */
 import { describe, expect, it } from 'vitest'
+import { stripBlockComments, stripHtmlComments, stripLineComments, stripSourceComments } from '@/testing/sourceText'
 import { ARTIFACTS } from '@/data/artifacts'
 import { PETS } from '@/data/pets'
 import { GONGFA } from '@/data/gongfa'
@@ -233,11 +234,7 @@ describe('文案数值对账 · 天道契约', () => {
 
 /** 视图文案对账:只钉已确认归属的几处。判据 = 引用来源 + 不再出现那个字面量 */
 describe('文案数值对账 · 视图不手抄数字', () => {
-  const src = (from: string): string =>
-    readFileSync(resolve(__dirname, from), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+  const src = (from: string): string => stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 
   it('人物页的道果说明与边际收益都取自 DAO_FRUIT_* 常数', () => {
     const view = src('../components/character/RebirthDialog.vue')
@@ -449,11 +446,7 @@ describe('文案数值对账 · 视图不手抄数字', () => {
  * 同时钉住数值不变。
  */
 describe('文案数值对账 · 视图不手抄数量', () => {
-  const src = (from: string): string =>
-    readFileSync(resolve(__dirname, from), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+  const src = (from: string): string => stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 
   it('接线换的是算法,不是玩家看到的数', () => {
     expect(`${cnNumber(WORLDS.length)}界${cnNumber(REALMS.length)}境`).toBe('四界二十一境')
@@ -753,11 +746,7 @@ describe('文案数值对账 · 视图不手抄数量', () => {
 
 /** 手写门槛与容量对账(阿拉伯数字 + 单位,如「主脉可投 70 点」「可行流派 3/6」):须读容量常数与构筑流派数 */
 describe('文案数值对账 · 手写的门槛与容量', () => {
-  const src = (from: string): string =>
-    readFileSync(resolve(__dirname, from), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+  const src = (from: string): string => stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 
   it('灵脉卡的自陈数字取自 constants(接线换的是算法,不是玩家看到的数)', () => {
     expect(VEIN_MAIN_CAPACITY).toBe(70)
@@ -888,9 +877,9 @@ describe('术语一致性 · 用户可见文本', () => {
         }
         const src = readFileSync(resolve(__dirname, rel), 'utf8')
         if (entry.endsWith('.vue')) {
-          out.push({ file: rel, text: src.split('</script>')[0]!.replace(/<!--[\s\S]*?-->/g, '') })
+          out.push({ file: rel, text: stripHtmlComments(src.split('</script>')[0]!) })
         } else if (entry.endsWith('.ts')) {
-          const body = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+          const body = stripLineComments(stripBlockComments(src))
           out.push({ file: rel, text: [...body.matchAll(/'([^'\\\n]{2,})'/g)].map(m => m[1]!).join('\n') })
         }
       }
@@ -1110,11 +1099,7 @@ describe('术语一致性 · 用户可见文本', () => {
  * 故障注入:把 ArtifactPanel 的神通行换回 `row.def.active.desc`,本用例红。
  */
 describe('文案数值对账 · 用具三类的界面读同源函数', () => {
-  const src = (from: string): string =>
-    readFileSync(resolve(__dirname, from), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+  const src = (from: string): string => stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 
   it('法宝卡片的神通说明随祭炼走,等级也不叫「阶」', () => {
     const view = src('../components/inventory/ArtifactPanel.vue')
@@ -1670,11 +1655,7 @@ describe('数据文本 · 机械体检', () => {
  * 界面上却没有中间选项。判据从源码核这两个输入框与它们的可访问名。
  */
 describe('天道熔炉 · 兑换支持自定义次数', () => {
-  const src = (from: string): string =>
-    readFileSync(resolve(__dirname, from), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+  const src = (from: string): string => stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 
   it('给定熔炉界面源码,当读两处兑换控件,则灵石熔铸与道源凝炼都有数量输入框', () => {
     const f = src('../components/celestial/FurnaceDialog.vue')

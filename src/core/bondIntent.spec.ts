@@ -17,6 +17,7 @@ import {
   type BondIntent
 } from '@/data/bondIntent'
 import { DAOLU, daoluDef } from '@/data/daolu'
+import { stripSourceComments } from '@/testing/sourceText'
 import {
   advanceBond,
   currentBond,
@@ -370,10 +371,7 @@ describe('主动意图 · 回应有记录', () => {
 
   it('人物页把历次回应摆出来,不是只在注释里承诺', () => {
     // 判据随道侣弹窗本体走
-    const src = readFileSync(resolve(__dirname, '../components/character/BondDialog.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../components/character/BondDialog.vue'), 'utf8'))
     // 只认使用形态:import 那一行不算接线
     expect(src).toContain('RESPONSE_NAMES[')
     expect(src).toContain('intent?.responses')

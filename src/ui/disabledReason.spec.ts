@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { stripHtmlTags } from '@/testing/sourceText'
 
 const ROOTS = ['src/components', 'src/views']
 
@@ -98,7 +99,7 @@ describe('禁用按钮 · 要给拒因', () => {
         const end = index + tag.length
         const close = text.indexOf('</button>', end)
         const raw = close > 0 ? text.slice(end, close) : ''
-        const plain = raw.replace(/<[^>]+>/g, '').trim()
+        const plain = stripHtmlTags(raw).trim()
         const hasReason =
           plain.includes('(') ||
           plain.includes('（') ||

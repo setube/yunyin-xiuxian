@@ -6,14 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { RULESET_CHANGELOG, RULESET_VERSION, isStaleRuleset, rulesetBefore, rulesetChangesSince } from '@/data/ruleset'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 
 /** 去掉注释:注释里提到不算接上(与 veinVisibility 同法) */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/[^\n]*/g, '')
-}
 
 /** 宿主与 MarksPanel.vue 合扫:只查其中一个会假绿 */
 const MARKS_VIEW_SRC = stripComments(

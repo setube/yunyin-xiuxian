@@ -3,17 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { SOFT_CAPS } from '@/data/constants'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { isSoftCapped, mergeMods } from '@/core/statsCalc'
 import { STAT_KEYS } from '@/data/statNames'
 import type { AnyStatKey } from '@/types'
 
 /** 去掉注释:注释里的提及不算接上 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/[^\n]*/g, '')
-}
 
 const CHAR_VIEW_SRC = stripComments(readFileSync(resolve(__dirname, '../views/CharacterView.vue'), 'utf8'))
 

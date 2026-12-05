@@ -13,11 +13,12 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { stripSourceComments } from '@/testing/sourceText'
 import { systemReducedMotion } from './useReducedMotion'
 
 const SECTION = readFileSync(resolve(__dirname, '../components/settings/SettingsPreferenceSection.vue'), 'utf-8')
 /** 去掉注释再查 —— 注释里也写着这些名字(说明为什么改),按全文匹配会取到注释 */
-const CODE = SECTION.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+const CODE = stripSourceComments(SECTION)
 
 describe('减少动效 · 系统偏好开着时,设置开关要说实况', () => {
   it('无 DOM 环境下不抛,且报 false', () => {

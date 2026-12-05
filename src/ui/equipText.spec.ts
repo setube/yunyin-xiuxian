@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { EQUIP_LEVEL_BONUS } from '@/data/constants'
+import { stripBlockComments, stripHtmlComments, stripSourceComments } from '@/testing/sourceText'
 import { formatPercent } from '@/utils/format'
 import { affixRollHint, affixRollText, equipNextLevelText, powerCompareLabel } from './equipText'
 
@@ -55,7 +56,7 @@ describe('affixRollText', () => {
     expect(src, '详情应读形制给出的读法').toContain('line.rollGrade.label')
     expect(src).toContain('affixRollHint')
     // 只看代码:注释里可以举「浮 95%」当例子,手抄进模板才算违规
-    const code = src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const code = stripBlockComments(stripHtmlComments(src))
     expect(code, '模板不该手抄「浮 N%」').not.toMatch(/浮\s+\d+%/)
     expect(rollMarkSrc, '形制层也不该手抄「浮 N%」').not.toMatch(/`浮 \$\{/)
   })
@@ -70,10 +71,7 @@ describe('powerCompareLabel', () => {
   it('详情页用函数取名,不在模板里手写', () => {
     const src = readFileSync(resolve(__dirname, '../components/equipment/EquipmentDetailDialog.vue'), 'utf8')
     // 注释里会提到「战斗价值对比」,判据只看代码
-    const code = src
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const code = stripSourceComments(src)
     expect(src).toContain('powerCompareLabel()')
     expect(src).toContain('v-if="powerCompare"')
     expect(code).not.toContain('战斗价值')

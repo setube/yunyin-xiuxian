@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSIGHT_DISCOUNT_PER_POINT, VEINS, type VeinDef, type VeinId } from '@/data/veins'
+import { stripSourceComments as stripComments } from '@/testing/sourceText'
 import { useDongfuStore } from '@/stores/dongfu'
 
 /** 不走 StatMods 的灵脉:脉 id → 专用通道在 store 上的 getter 名;展示层须逐个接上 */
@@ -21,12 +22,6 @@ function hasObservableChannel(def: VeinDef, channels: Readonly<Record<string, st
 }
 
 /** 去掉注释:注释里提及不算接上 */
-function stripComments(src: string): string {
-  return src
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/[^\n]*/g, '')
-}
 
 const CARD_SRC = stripComments(
   readFileSync(resolve(__dirname, '../components/dongfu/VeinInvestCard.vue'), 'utf8')

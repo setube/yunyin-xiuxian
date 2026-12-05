@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { usePlayerStore } from '@/stores/player'
+import { stripSourceComments } from '@/testing/sourceText'
 import { useResourcesStore } from '@/stores/resources'
 import { useLoreStore } from '@/stores/lore'
 import { useDongfuStore } from '@/stores/dongfu'
@@ -290,10 +291,7 @@ describe('轮回审计 · 继承清单最小完备', () => {
   })
 
   it('轮回结算的交割清单直接渲染这张表,不另写一份', async () => {
-    const src = readFileSync(resolve(__dirname, '../components/character/ReincarnationDialog.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../components/character/ReincarnationDialog.vue'), 'utf8'))
     expect(src, '结算弹窗没有接上继承表,玩家看到的与代码交割会分叉').toContain('heritageGroups()')
   })
 

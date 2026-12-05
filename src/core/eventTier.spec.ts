@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { EVENTS, FORTUNE_EVENTS } from '@/data/events'
+import { stripBlockComments, stripHtmlComments } from '@/testing/sourceText'
 import { CHAINS, CHAIN_EVENTS } from '@/data/chains'
 import { EXPLORE_EVENT_CHANCE } from '@/data/constants'
 import { EVENT_TIERS, eventTierDef, eventTierOf, tierChances, tierEncountersPerTrigger, tierOddsText } from './eventTier'
@@ -158,9 +159,7 @@ describe('三档触发 · 接线', () => {
     expect(view, '不许再把档数写死成三档').not.toContain('途中三档')
 
     // 剥掉注释,判据只看渲染正文
-    const dialog = src('../components/adventure/ExploreModeDialog.vue')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+    const dialog = stripBlockComments(stripHtmlComments(src('../components/adventure/ExploreModeDialog.vue')))
     expect(dialog, '出行弹窗的档数也应现算').toContain('途中{{ cnNumber(EVENT_TIERS.length) }}档')
     expect(dialog, '弹窗也不许写死三档').not.toContain('途中三档')
     expect(dialog, '弹窗的档位名应由 EVENT_TIERS 渲染,不再手写三个名字').toContain(

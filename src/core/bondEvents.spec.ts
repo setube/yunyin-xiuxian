@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { RandomService, mulberry32 } from '@/utils/random'
+import { stripSourceComments } from '@/testing/sourceText'
 import {
   BOND_EVENTS,
   LEAN_COUNTERS,
@@ -579,11 +580,7 @@ describe('道侣代词 · 数据守卫', () => {
   })
 
   it('道侣的服务、投影与弹窗代码里不手写「她/他」', () => {
-    const strip = (s: string): string =>
-      s
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/.*$/gm, '')
+    const strip = stripSourceComments
     const files = ['daoluService.ts', '../composables/useBondOverview.ts', '../components/character/BondDialog.vue']
     for (const f of files) {
       const code = strip(readFileSync(resolve(__dirname, f), 'utf-8'))

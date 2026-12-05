@@ -2,15 +2,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ACHIEVEMENTS } from '@/data/achievements'
+import { stripSourceComments } from '@/testing/sourceText'
 import { COUNTER_DIRECTIONS } from '@/ui/achievementHint'
 import { OFFLINE_BOSS_REWARD_MULT } from '@/data/constants'
 import { offlineAgeNote, offlineArtifactNote, offlineAwayPhrase, offlineBossNoteText } from '@/ui/offlineText'
 
 function src(from: string): string {
-  return readFileSync(resolve(__dirname, from), 'utf8')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/.*$/gm, '')
+  return stripSourceComments(readFileSync(resolve(__dirname, from), 'utf8'))
 }
 
 describe('离线归来 ≠ 闭关', () => {

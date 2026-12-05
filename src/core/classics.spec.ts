@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { CLASSICS, PLANNED_SCHOOLS, classicDef, classicsForRealm } from '@/data/classics'
+import { stripSourceComments } from '@/testing/sourceText'
 import { HEXAGRAMS, TRIGRAMS } from '@/data/yijing'
 import { GATES } from '@/data/qimen'
 import { REALMS } from '@/data/realms'
@@ -98,10 +99,7 @@ describe('典籍志 · 未实装门类如实标注', () => {
   })
 
   it('界域志真的把周易摊开了:八卦、六十四卦与问卦都在页面上', () => {
-    const src = readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8'))
     // 只认用过的形态(调用/列表渲染),注释与 import 不算接线。
     // 六十四卦那栏现由 hexRows 铺(每卦画成六爻),故判据盯的是「hexRows 的来源仍是 HEXAGRAMS」。
     for (const token of ['in TRIGRAMS', 'in hexRows', 'HEXAGRAMS.map', 'askDivination(', 'DIVINATION_COST']) {
@@ -111,10 +109,7 @@ describe('典籍志 · 未实装门类如实标注', () => {
 })
 
 describe('界域志 · 分册', () => {
-  const src = readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/.*$/gm, '')
+  const src = stripSourceComments(readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8'))
 
   const tabIds = [...src.matchAll(/id: '(realm|classics|yi|ziwei|xiang|qimen|todo)'/g)].map(m => m[1]!)
 

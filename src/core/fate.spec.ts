@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { LinggenProfile } from '@/types'
 import { PALACES, STARS } from '@/data/ziwei'
+import { stripSourceComments } from '@/testing/sourceText'
 import { fateChart, fateFocusMods, fateLordLine, fateMods, fateSeed, type FateChart } from './fate'
 import { usePlayerStore } from '@/stores/player'
 import { STAR_FOCUS_MULT } from '@/data/constants'
@@ -128,10 +129,7 @@ describe('紫微 · 命格之力真的进属性', () => {
   })
 
   it('界域志把命盘摊开:十二宫、十四主星与命宫题眼都在页面上', () => {
-    const src = readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    const src = stripSourceComments(readFileSync(resolve(__dirname, '../views/RealmCodexView.vue'), 'utf8'))
     // 只认用过的形态(列表渲染与派生调用),不认 import
     for (const token of ['in fateRows', 'fateLordLine(', 'in STARS', 'player.fateMods']) {
       expect(src, `界域志没有接上 ${token}`).toContain(token)
