@@ -10,7 +10,15 @@ import { usePlayerStore } from '@/stores/player'
 import { useResourcesStore } from '@/stores/resources'
 import { useInventoryStore } from '@/stores/inventory'
 import { qualityDef } from '@/data/qualities'
-import { BOUNTY_MAX, BOUNTY_PILL_WUDAO, BOUNTY_REFRESH_SECONDS, type BountyKind, type BountySlot } from '@/data/bounty'
+import {
+  BOUNTY_MAX,
+  BOUNTY_MAT_TARGET,
+  BOUNTY_PILL_COUNT,
+  BOUNTY_PILL_WUDAO,
+  BOUNTY_REFRESH_SECONDS,
+  type BountyKind,
+  type BountySlot
+} from '@/data/bounty'
 import { MAX_MAJOR } from '@/data/realms'
 import { pillDef } from '@/data/pills'
 import { MAX_EQUIP_TIER } from '@/data/equipment'
@@ -80,11 +88,18 @@ export const useBountyStore = defineStore(
           raw.kind === 'equip'
             ? Math.min(MAX_EQUIP_TIER, Math.max(1, asNonNegInt('tier' in raw ? raw.tier : 1, 1)))
             : 0
+        /*
+         * target 只用于显示与交货判定,写入侧只有生成器那一份(募材 30 / 募丹 3 / 贡器 1)。
+         * 坏档写 1e300 会经模板裸插值印成「募 灵草 ×1e+300」,且凑不齐、成为随时可领赏的死单。
+         * 按各自生成值封顶(不改小:手改档里更小的目标仍可交)。
+         */
+        const targetCap =
+          raw.kind === 'equip' ? 1 : raw.kind === 'pill' ? BOUNTY_PILL_COUNT : BOUNTY_MAT_TARGET
         clean.push({
           idx: clean.length,
           kind: raw.kind,
           kindId,
-          target: Math.max(1, asNonNegInt('target' in raw ? raw.target : 1, 1)),
+          target: Math.min(targetCap, Math.max(1, asNonNegInt('target' in raw ? raw.target : 1, 1))),
           tier,
           reward,
           extra:

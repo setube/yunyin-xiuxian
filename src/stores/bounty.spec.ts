@@ -417,3 +417,40 @@ describe('坊市悬赏板 · 读档条数封顶', () => {
     expect(b.orders.map(o => o.idx)).toEqual([0, 1, 2, 3])
   })
 })
+
+/**
+ * 悬赏目标数封顶:target 只用于显示与交货判定,写入侧只有生成器那一份
+ * (募材 30 / 募丹 3 / 贡器 1)。坏档 1e300 会经模板裸插值印成「×1e+300」,
+ * 且凑不齐 —— 变成随时可领赏的死单。
+ */
+describe('坊市悬赏板 · 目标数封顶', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('募草/募矿按 BOUNTY_MAT_TARGET、募丹按 BOUNTY_PILL_COUNT、贡器恒 1 封顶', () => {
+    const b = useBountyStore()
+    b.$patch({
+      orders: [
+        { idx: 0, kind: 'herb', kindId: 'herb', target: 1e300, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false },
+        { idx: 1, kind: 'ore', kindId: 'ore', target: 1e300, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false },
+        { idx: 2, kind: 'pill', kindId: 'p_jvqisan', target: 1e300, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false },
+        { idx: 3, kind: 'equip', kindId: '', target: 1e300, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false }
+      ] as unknown as never,
+      bountyAt: FAR
+    })
+    b.sanitize()
+    expect(b.orders.map(o => o.target), '按各自生成值封顶').toEqual([30, 30, 3, 1])
+  })
+
+  it('正常目标不被误伤,手改档里更小的目标也不放大', () => {
+    const b = useBountyStore()
+    b.$patch({
+      orders: [
+        { idx: 0, kind: 'herb', kindId: 'herb', target: 10, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false },
+        { idx: 1, kind: 'herb', kindId: 'herb', target: 30, tier: 0, reward: { m: 5, e: 0 }, extra: 0, claimed: false }
+      ] as unknown as never,
+      bountyAt: FAR
+    })
+    b.sanitize()
+    expect(b.orders.map(o => o.target)).toEqual([10, 30])
+  })
+})

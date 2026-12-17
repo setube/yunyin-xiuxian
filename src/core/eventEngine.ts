@@ -213,7 +213,8 @@ function applyEffect(effect: EventEffect, tier: number, opts: EventApplyOpts = {
     case 'artifact': {
       const id = effect.id ?? randomDropArtifact(tier)
       if (!id) return null
-      const line = `获得 ${acquireArtifact(id, false, opts.autoEquipArtifact ?? true)}`
+      // 玩家不在场的自动结算(调用点传 silent:离线)不弹 toast、不演仪典,与 equipment / pill / gongfa 同
+      const line = `获得 ${acquireArtifact(id, opts.silent === true, opts.autoEquipArtifact ?? true)}`
       foldSession(undefined, undefined, 1)
       return line
     }

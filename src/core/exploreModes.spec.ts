@@ -76,6 +76,12 @@ describe('档位认读(读档清洗)', () => {
     expect(exploreModeOf(null)).toBe('normal')
   })
 
+  it('原型链上的键不是档位:toString / constructor 归入寻常游历', () => {
+    for (const protoKey of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+      expect(exploreModeOf(protoKey), `${protoKey} 被当成合法档位`).toBe('normal')
+    }
+  })
+
   it('读档清洗放行 8h 与 16h,不把它们洗成 normal', () => {
     for (const mode of ['marathon', 'deepExpedition'] as const) {
       setActivePinia(createPinia())

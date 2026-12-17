@@ -23,6 +23,7 @@ import { enemyDef } from '@/data/enemies'
 import { placeContent } from '@/core/mortalWorldService'
 import { meet } from '@/core/daoluService'
 import { rng } from '@/utils/random'
+import * as exploration from './exploration'
 
 // rng 全响应固定:pick 恒取首项
 vi.mock('@/utils/random', async importOriginal => {
@@ -581,5 +582,56 @@ describe('离线首领战不替玩家祭法宝', () => {
   it('普通战那条通道本来就不自动祭炼(一并钉住,防回归)', () => {
     const offline = readFileSync(new URL('./offline.ts', import.meta.url), 'utf8')
     expect(offline, '普通战法宝通道显式传 autoEquip=false').toContain('acquireArtifactGain(artId, true, false)')
+  })
+})
+
+/**
+ * 离线际遇所得须留在会话账目里。
+ *
+ * 结算开头捕获了会话对象,际遇经 eventEngine.foldSession 逐个折进「当前」会话;
+ * 收尾若拿开头那份旧对象展开写回,就会把这些际遇所得覆盖掉 —— 面板上的「本次所得」
+ * 少掉整段际遇,而实际资源已经入账。这里把际遇率钉成 1,让整段离线只有际遇没有战斗:
+ * 会话的修为账只能来自际遇,旧实现会把它写回 0。
+ */
+describe('离线际遇所得不被收尾覆盖', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    winRate.value = 0.5
+  })
+
+  it('整段只有际遇时,会话修为账仍记着际遇所得', () => {
+    const spy = vi.spyOn(exploration, 'exploreEventChance').mockReturnValue(1)
+    try {
+      const game = useGameStore()
+      const player = usePlayerStore()
+      const adventure = useAdventureStore()
+      game.markStarted()
+      const now = Date.now()
+      const started = now - 3600 * 1000
+      game.lastActiveAt = started
+      game.totalPlaySec = 3600
+      player.major = 2
+      player.exp = { m: 0, e: 0 }
+      adventure.setSession({
+        regionId: 'qingyun',
+        mode: 'normal',
+        startedAt: started,
+        endsAt: now + 10 * 3600 * 1000,
+        nextBattleAt: started + EXPLORE_BATTLE_INTERVAL * 1000,
+        wins: 0,
+        losses: 0,
+        events: 0,
+        stoneGain: { m: 0, e: 0 },
+        expGain: { m: 0, e: 0 },
+        itemGain: 0
+      })
+
+      const summary = settleOffline(now)!
+      expect(summary.battles, '际遇率钉成 1,这一段不该有战斗').toBe(0)
+      expect(summary.events, '该真的结算过际遇').toBeGreaterThan(0)
+      expect(toNum(adventure.session!.expGain), '际遇所得被上一份会话对象覆盖回了 0').toBeGreaterThan(0)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

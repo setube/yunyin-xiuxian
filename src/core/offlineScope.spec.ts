@@ -310,3 +310,49 @@ describe('离线事件兜底池', () => {
     expect(unsafe, '兜底池里这些条目会在离线时替玩家拍板,或根本不存在').toEqual([])
   })
 })
+
+/**
+ * 离线把这段行程走完时,待决际遇也要一并收掉。
+ *
+ * 战斗页的待决事件只在 tick 的事件分支里清,而离线走完后会话已不在:
+ * 留着 pendingEventId,EventDialog 会在归来后弹出上一程的际遇,
+ * 新一程出发也会被它挡住战斗(与 stopExploration('complete') 同口径)。
+ */
+describe('离线结束行程时收掉待决际遇', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('会话在离线期间到点:会话与待决事件一起清掉', () => {
+    const game = useGameStore()
+    const player = usePlayerStore()
+    const adventure = useAdventureStore()
+    game.markStarted()
+    const now = Date.now()
+    const started = now - 3600 * 1000
+    game.lastActiveAt = now - 10 * 1000
+    game.totalPlaySec = 3600
+    player.major = 2
+    player.exp = { m: 0, e: 0 }
+    adventure.setSession({
+      regionId: 'qingyun',
+      mode: 'normal',
+      startedAt: started,
+      endsAt: now - 5000,
+      nextBattleAt: started + 12 * 1000,
+      wins: 0,
+      losses: 0,
+      events: 0,
+      stoneGain: gnZero(),
+      expGain: gnZero(),
+      itemGain: 0
+    } as never)
+    adventure.setPendingEvent(eventDef('ev_spring')!.id, started)
+    expect(adventure.pendingEventId, '夹具前提:待决事件已挂上').not.toBeNull()
+
+    const summary = settleOffline(now)
+    expect(summary, '这档应结算出离线收益').not.toBeNull()
+    expect(adventure.session, '到点会话该结束').toBeNull()
+    expect(adventure.pendingEventId, '上一程的待决际遇不该留到归来后').toBeNull()
+    expect(adventure.pendingEventSince).toBe(0)
+    expect(summary!.notes.some(n => n.endsWith('历练完成')), '卷轴应报历练完成').toBe(true)
+  })
+})
