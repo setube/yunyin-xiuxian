@@ -467,3 +467,43 @@ describe('事件效果 · 增益 id 不存在', () => {
     expect(res.lines, '认不出的增益不该报「获得 …」').toEqual([])
   })
 })
+
+/**
+ * 玩家不在场的自动结算(离线 / 勿扰 / 超时)不弹「获得法宝」toast —— 同 equipment / pill / gongfa 分支。
+ * 原先 artifact 分支把 acquireArtifact 的 quiet 实参写死 false,silent 只管仪典不管 toast。
+ */
+describe('自动结算法宝不弹 toast', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('silent 结算掉出法宝:入囊但不出 toast', () => {
+    const ui = useUiStore()
+    const inventory = useInventoryStore()
+    ui.toasts = []
+    const def: EventDef = {
+      id: 'ev_test_silent_artifact',
+      title: '',
+      text: '',
+      tags: ['general'],
+      weight: 1,
+      choices: [{ label: '取', outcomes: [{ weight: 1, text: '得了件法宝', effects: [{ type: 'artifact' }] }] }]
+    }
+    resolveEventChoice(def, 0, 1, { silent: true, autoEquipArtifact: false })
+    expect(inventory.artifacts.length, '法宝照常入囊').toBeGreaterThan(0)
+    expect(ui.toasts.map(t => t.text).join('|'), '玩家不在场不该弹「获得法宝」').not.toContain('获得法宝')
+  })
+
+  it('亲手结算照旧出 toast(修形非空转)', () => {
+    const ui = useUiStore()
+    ui.toasts = []
+    const def: EventDef = {
+      id: 'ev_test_loud_artifact',
+      title: '',
+      text: '',
+      tags: ['general'],
+      weight: 1,
+      choices: [{ label: '取', outcomes: [{ weight: 1, text: '得了件法宝', effects: [{ type: 'artifact' }] }] }]
+    }
+    resolveEventChoice(def, 0, 1)
+    expect(ui.toasts.some(t => t.text.includes('获得法宝')), '亲手选时该有回执').toBe(true)
+  })
+})

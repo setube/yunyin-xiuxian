@@ -490,17 +490,23 @@ export function settleOffline(nowMs: number): OfflineSummary | null {
       }
       if (simSec >= remainSec) {
         adventure.setSession(null)
+        // 会话结束即收掉待决事件(与 stopExploration('complete') 同口径):
+        // 留着它,EventDialog 会在归来后弹出上一程的际遇,下一程出发也会被它挡住战斗。
+        adventure.setPendingEvent(null, 0)
         trackQuiet('explores')
         notes.push(`${region.name}历练完成`)
       } else {
+        // 事件在离线期间已经经 foldSession 记进当前会话账目;收尾须基于最新会话对象写回,
+        // 直接展开上面捕获的旧 session 会把际遇所得覆盖掉。
+        const live = adventure.session ?? session
         adventure.setSession({
-          ...session,
-          wins: session.wins + sessionWins,
-          losses: session.losses + sessionLosses,
-          events: session.events + events,
-          stoneGain: add(session.stoneGain, trip.stone),
-          expGain: add(session.expGain, trip.exp),
-          itemGain: session.itemGain + trip.items,
+          ...live,
+          wins: live.wins + sessionWins,
+          losses: live.losses + sessionLosses,
+          events: live.events + events,
+          stoneGain: add(live.stoneGain, trip.stone),
+          expGain: add(live.expGain, trip.exp),
+          itemGain: live.itemGain + trip.items,
           // 与在线 nextBattleTime 同源
           nextBattleAt: nowMs + battleGapSec * 1000
         })

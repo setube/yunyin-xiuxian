@@ -8,5 +8,8 @@ import type { ExploreMode } from '@/types'
 
 /** 认得出的档位原样返回,野 id 归入「寻常游历」 */
 export function exploreModeOf(raw: unknown): ExploreMode {
-  return typeof raw === 'string' && raw in EXPLORE_MODES ? (raw as ExploreMode) : 'normal'
+  // 固有属性判定:`'toString' in EXPLORE_MODES` 为真,原型上的键不能当档位 id
+  return typeof raw === 'string' && Object.prototype.hasOwnProperty.call(EXPLORE_MODES, raw)
+    ? (raw as ExploreMode)
+    : 'normal'
 }
