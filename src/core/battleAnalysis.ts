@@ -3,6 +3,7 @@ import type { CombatResult, CombatSideStats, FoeOrigin, GNum } from '@/types'
 import { ratio } from '@/utils/gnum'
 import { formatGN, formatPercent } from '@/utils/format'
 import { BUILD_STYLES } from './buildDetect'
+import { battleOutcomeOf } from './combat'
 
 export interface AnalysisFinding {
   text: string
@@ -196,10 +197,10 @@ export function analyzeBattle(result: CombatResult, currentStyleId: string | nul
     }
   }
   /*
-   * 回合耗尽而气血尚存 = 对方遁走、自己无功而返(exploration 也按 `playerHpPct > 0`
-   * 判「遁走 ≠ 身死」)。此时并非被击败,不能报「败于第 N 回合」,也不按掉血占比归败因。
+   * 回合耗尽而气血尚存 = 对方遁走、自己无功而返(与 exploration 同读 core 的 battleOutcomeOf)。
+   * 此时并非被击败,不能报「败于第 N 回合」,也不按掉血占比归败因。
    */
-  if (result.playerHpPct > 0) {
+  if (battleOutcomeOf(result) === 'flee') {
     return {
       headline: `鏖战 ${result.rounds} 回合未分胜负`,
       findings: [{ text: '回合耗尽 · 对方遁走', styleHints: [] }],

@@ -201,18 +201,22 @@ describe('展开钮 · 状态要对读屏可见', () => {
  * 正文另给「未分胜负」题首,不再按掉血占比逐项归败因。
  */
 describe('战斗分析角标 · 遁走不等于败北', () => {
-  it('面板按余血区分「未胜」与「败因」,核心同判据', () => {
+  it('结局分类只在 core 一处,面板与战斗分析都读同一份', () => {
+    const combat = readFileSync('src/core/combat.ts', 'utf-8')
+    expect(combat, 'core 须导出唯一结局判据').toContain('export function battleOutcomeOf(')
+    expect(combat, '遁走判据须是 playerHpPct > 0').toContain('result.playerHpPct > 0')
     const panel = readFileSync('src/components/adventure/BattleIntelPanel.vue', 'utf-8')
-    expect(panel, '角标须按余血区分未胜/败因').toContain("'未胜'")
-    expect(panel, '遁走判据须是 playerHpPct > 0').toContain('playerHpPct > 0')
-    expect(panel, '战报行的胜负也须按余血区分未胜/负').toContain("r.win ? '胜' : r.playerHpPct > 0 ? '未胜' : '负'")
+    expect(panel, '面板须读 core 的结局分类').toContain('battleOutcomeOf(')
+    expect(panel, '面板不许再按余血自己判').not.toContain('playerHpPct > 0')
+    expect(panel, '角标写未胜').toContain("flee: '未胜'")
+    expect(panel, '战报行也按同一分类写词').toContain('OUTCOME_WORD[battleOutcomeOf(r)]')
     const analysis = readFileSync('src/core/battleAnalysis.ts', 'utf-8')
-    expect(analysis, '核心须先拦下「气血尚存」再走败因归因').toContain('if (result.playerHpPct > 0)')
+    expect(analysis, '分析面板须用同一分类拦下遁走').toContain("battleOutcomeOf(result) === 'flee'")
     expect(analysis, '题首须写未分胜负').toContain('未分胜负')
     // 遁走分支须排在「败于第 N 回合」之前:先拦下,才轮不到败因题首
-    const guardAt = analysis.indexOf('if (result.playerHpPct > 0)')
+    const guardAt = analysis.indexOf('battleOutcomeOf(result)')
     const defeatAt = analysis.indexOf('headline: `败于第')
     expect(defeatAt, '找不到身死败局的题首').toBeGreaterThan(-1)
-    expect(guardAt, '气血尚存的拦截须在败局题首之前').toBeLessThan(defeatAt)
+    expect(guardAt, '遁走的拦截须在败局题首之前').toBeLessThan(defeatAt)
   })
 })

@@ -5,7 +5,7 @@ import { gn, mulN } from '@/utils/gnum'
 import { mulberry32, RandomService } from '@/utils/random'
 import { enemyDef } from '@/data/enemies'
 import { ARTIFACTS, artifactDef } from '@/data/artifacts'
-import { applyCombatRuleSnap, makeEnemySnap, resolveCombat, sampleWinRate, snapPower } from './combat'
+import { applyCombatRuleSnap, battleOutcomeOf, makeEnemySnap, resolveCombat, sampleWinRate, snapPower } from './combat'
 import { toNum } from '@/utils/gnum'
 import { powerScale, powerScore } from './formulas'
 
@@ -628,5 +628,18 @@ describe('战斗 · 规则附加的负百分比有下限', () => {
     const deeper = applyCombatRuleSnap(base, enemy, { playerExtraMods: { attackPct: -50 } }).pEff
     expect(toNum(deep.attack)).toBeCloseTo(toNum(deeper.attack), 6)
     expect(toNum(deep.attack)).toBeGreaterThan(0)
+  })
+})
+
+
+/**
+ * 战斗结局三分类的唯一判据:胜 / 遁走(回合耗尽而气血尚存) / 败北(气血耗尽)。
+ * 原先 `playerHpPct > 0` 在 exploration、battleAnalysis、界面三处各写一遍。
+ */
+describe('战斗结局分类', () => {
+  it('胜 / 遁走 / 败北三分,不把遁走算败北', () => {
+    expect(battleOutcomeOf({ win: true, playerHpPct: 1 })).toBe('win')
+    expect(battleOutcomeOf({ win: false, playerHpPct: 0.4 })).toBe('flee')
+    expect(battleOutcomeOf({ win: false, playerHpPct: 0 })).toBe('defeat')
   })
 })

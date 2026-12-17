@@ -6,6 +6,7 @@ import { formatGN } from '@/utils/format'
 import { sessionRecordText } from '@/ui/adventureText'
 import { enemyLoreView } from '@/ui/enemyLore'
 import { enemyDef } from '@/data/enemies'
+import { uid } from '@/utils/id'
 import { beastIcon } from '@/data/beastFamilies'
 import { regionDef, REGIONS } from '@/data/regions'
 import {
@@ -17,7 +18,14 @@ import {
 } from '@/data/constants'
 import { mansionEventLuck } from './astronomy'
 import type { StatMods } from '@/types'
-import { applyCombatRuleSnap, makeEnemySnap, mortalFoeOriginFromParts, resolveCombat, snapPower } from './combat'
+import {
+  applyCombatRuleSnap,
+  battleOutcomeOf,
+  makeEnemySnap,
+  mortalFoeOriginFromParts,
+  resolveCombat,
+  snapPower
+} from './combat'
 import { petDef } from '@/data/pets'
 import type { RegionEventId } from './regionEvent'
 import { mergeRules } from './gauntlet'
@@ -101,6 +109,8 @@ export function startExploration(regionId: string, mode: ExploreMode): boolean {
   const modeDef = EXPLORE_MODES[mode]
   const durationSec = exploreDurationSec(mode, player.petId)
   const session: AdventureSession = {
+    // 新一程的身份:同一毫秒结束再开一程也要与上一程分清
+    id: uid(),
     regionId,
     mode,
     startedAt: now,
@@ -346,7 +356,8 @@ function runBattle(now: number): void {
   } else {
     // 回合耗尽而遁走(双方都未死)不是败亡:不重伤、不计宿敌败绩
     const ui = useUiStore()
-    const timeout = result.playerHpPct > 0
+    // 结局分类取 core 唯一判据:回合耗尽而气血尚存 = 遁走,不是被击败
+    const timeout = battleOutcomeOf(result) === 'flee'
     // 灵兽护主:仅身死时低概率触发
     if (!timeout && rng.chance(personalityEffects(player.petId).lossReduction)) {
       adventure.setSession({ ...s, nextBattleAt: nextBattleTime(now) })

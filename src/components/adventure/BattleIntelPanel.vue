@@ -84,7 +84,7 @@
           {{ pinnedAnalysis.headline }}
         </span>
         <span class="chip-ink border-ink/15 text-[9px]" :class="pinned?.result.win ? 'text-jade' : 'text-cinnabar'">
-          {{ pinned?.result.win ? '胜因' : pinned?.result.playerHpPct && pinned.result.playerHpPct > 0 ? '未胜' : '败因' }}
+          {{ pinned ? OUTCOME_BADGE[battleOutcomeOf(pinned.result)] : '' }}
         </span>
       </p>
       <ul v-if="pinnedAnalysis.findings.length" class="mt-1.5 space-y-1">
@@ -137,6 +137,7 @@
   import { usePlayerStore } from '@/stores/player'
   import { detectBuild } from '@/core/buildDetect'
   import { analyzeBattle, type BattleAnalysis } from '@/core/battleAnalysis'
+  import { battleOutcomeOf } from '@/core/combat'
   import { playSfx } from '@/core/audio'
   import { enemyLoreView, type EnemyLoreView } from '@/ui/enemyLore'
   import BaseModal from '@/components/common/BaseModal.vue'
@@ -145,6 +146,10 @@
   const player = usePlayerStore()
 
   const battle = computed(() => adventure.lastBattle)
+
+  /** 结局短词与角标:分类取 core 的 battleOutcomeOf,界面不另按余血判 */
+  const OUTCOME_WORD = { win: '胜', flee: '未胜', defeat: '负' } as const
+  const OUTCOME_BADGE = { win: '胜因', flee: '未胜', defeat: '败因' } as const
 
   /** 本战拾获明细;败战/旧存档无此栏 → 空数组 */
   const battleLoot = computed(() => battle.value?.loot ?? [])
@@ -165,9 +170,7 @@
     if (!b) return null
     const r = b.result
     const first = r.firstMove ? (r.firstMove.playerFirst ? ' · 抢先' : ' · 被抢先') : ''
-    return `此战 ${r.rounds} 回合 · 战后气血 ${Math.round(r.playerHpPct * 100)}% · ${
-      r.win ? '胜' : r.playerHpPct > 0 ? '未胜' : '负'
-    }${first}`
+    return `此战 ${r.rounds} 回合 · 战后气血 ${Math.round(r.playerHpPct * 100)}% · ${OUTCOME_WORD[battleOutcomeOf(r)]}${first}`
   })
 
   // ---- 此物所知 / 战斗分析 ----
@@ -207,7 +210,10 @@
   watch(
     () => battle.value?.at,
     () => {
-      if (battle.value) playSfx(battle.value.result.win ? 'win' : 'lose')
+      if (battle.value) {
+        const o = battleOutcomeOf(battle.value.result)
+        playSfx(o === 'win' ? 'win' : o === 'defeat' ? 'lose' : 'info')
+      }
     }
   )
 
