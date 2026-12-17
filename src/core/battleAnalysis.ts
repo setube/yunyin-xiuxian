@@ -195,6 +195,18 @@ export function analyzeBattle(result: CombatResult, currentStyleId: string | nul
       dataRows
     }
   }
+  /*
+   * 回合耗尽而气血尚存 = 对方遁走、自己无功而返(exploration 也按 `playerHpPct > 0`
+   * 判「遁走 ≠ 身死」)。此时并非被击败,不能报「败于第 N 回合」,也不按掉血占比归败因。
+   */
+  if (result.playerHpPct > 0) {
+    return {
+      headline: `鏖战 ${result.rounds} 回合未分胜负`,
+      findings: [{ text: '回合耗尽 · 对方遁走', styleHints: [] }],
+      directions: [],
+      dataRows
+    }
+  }
   // 用 taken 近似血量池(承伤超过血池才落败)
   const p = s.player
   // 敌之加成与先手判定同列最前(战前就定下的数),逐项伤害占比在后
