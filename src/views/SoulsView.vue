@@ -251,7 +251,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { goBack } from '@/router/goBack'
   import { formatNum } from '@/utils/format'
@@ -284,6 +284,16 @@
   const pendingDissolveUid = ref<string | null>(null)
   /** 清理散置的二次确认态;弹窗关闭即复位 */
   const clearIdleArm = ref(false)
+  // 弹窗常驻、只切开关:关窗必须撤销三种二次确认态,重开不该直接停在确认钮上
+  watch(idleOpen, open => {
+    if (!open) {
+      pendingDissolveUid.value = null
+      clearIdleArm.value = false
+    }
+  })
+  watch(forgeOpen, open => {
+    if (!open) pendingRefineUid.value = null
+  })
 
   function doRefine(uid: string): void {
     refineEquipment(uid)

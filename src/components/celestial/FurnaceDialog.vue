@@ -258,12 +258,6 @@ const endgame = useEndgameStore()
 
 /** 全熔确认态(按资源键);弹窗关闭即复位 */
 const furnaceConfirm = ref<FurnaceRate['resource'] | null>(null)
-watch(
-  () => props.open,
-  open => {
-    if (!open) furnaceConfirm.value = null
-  }
-)
 
 /** 全熔预览与 furnaceConvert 同口径 floor(have/per);灵草按仙品+计 */
 function haveOf(rate: FurnaceRate): number {
@@ -293,6 +287,16 @@ const totalMelt = computed(() => furnaceRows.value.reduce((sum, row) => sum + ro
 const meltableFruits = computed(() => Math.floor((endgame.daoSource + totalMelt.value) / DAO_SOURCE_PER_FRUIT))
 /** 全部熔尽的二次确认态 */
 const meltAllArm = ref(false)
+watch(
+  () => props.open,
+  open => {
+    if (!open) {
+      furnaceConfirm.value = null
+      // 全部熔尽确认态也随关窗撤销:重开时不该直接是「确认全熔」
+      meltAllArm.value = false
+    }
+  }
+)
 function furnacePreview(rate: FurnaceRate): number {
   // 直接按 rate 算,不经 find:同口径且不会因表对不上号而落到非空断言上
   return Math.floor(haveOf(rate) / rate.per)

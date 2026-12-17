@@ -229,12 +229,13 @@
     }))
   )
 
-  /** 从本世之界页带回来的地界:直接打开出行方式弹窗(模式选择只此一处实现) */
+  /** 从本世之界页带回来的地界:先过与「出发」同一道前置(闭关 / 在途互斥),通过才开模式窗 */
   onMounted(() => {
     const go = route.query.go
     if (typeof go !== 'string') return
     const r = regionDef(go)
-    if (r) modeTarget.value = r
+    // 深链不能绕过在途拦截(历练 / 远征 / 秘境 / 闭关):判据与拒因复用 chooseMode 那一份
+    if (r) chooseMode(r)
     void router.replace({ path: '/adventure' })
   })
 
@@ -245,9 +246,9 @@
       ui.toast(BUSY_REASON.retreat, 'warn')
       return
     }
-    // 在途远征/秘境:与 core 同一判据 endgameBusy,拒因不另抄。
-    // 历练会话不在此列:进得来本页就说明没在历练
-    const busy = endgameBusy(endgame.worldRun, player.secretRealm, null)
+    // 在途远征/秘境/历练:与 core 同一判据 endgameBusy,拒因不另抄。
+    // 传 session 也护住深链(本世之界带 go 回来时页面仍可能是战斗面板)
+    const busy = endgameBusy(endgame.worldRun, player.secretRealm, adventure.session)
     if (busy) {
       ui.toast(busy.reason, 'warn')
       return

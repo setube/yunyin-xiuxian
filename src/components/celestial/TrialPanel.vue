@@ -22,14 +22,14 @@
       </p>
       <button
         class="btn-seal mt-2 w-full !py-2 !text-[12px]"
-        :disabled="dailyPending || endgame.dailyDoneDay === daily.day || busy !== null || endgame.daoSource < CHALLENGE_ENTRY_COST"
-        :title="busy?.reason ?? (endgame.dailyDoneDay !== daily.day && endgame.daoSource < CHALLENGE_ENTRY_COST ? `道源尚差 ${daoSourceShortText(CHALLENGE_ENTRY_COST, endgame.daoSource)}` : undefined)"
+        :disabled="dailyPending || dailyDone || busy !== null || endgame.daoSource < CHALLENGE_ENTRY_COST"
+        :title="busy?.reason ?? (!dailyDone && endgame.daoSource < CHALLENGE_ENTRY_COST ? `道源尚差 ${daoSourceShortText(CHALLENGE_ENTRY_COST, endgame.daoSource)}` : undefined)"
         @click="goDaily"
       >
         {{
           dailyPending
             ? '推演中'
-            : endgame.dailyDoneDay === daily.day
+            : dailyDone
               ? '今日已完成'
               : busy
                 ? `应 战(${busy.reason})`
@@ -348,6 +348,14 @@
     daily.value ? daily.value.draft.mutatorIds.map(id => mutatorDef(id)).filter(m => m !== undefined) : []
   )
   const dailyPact = computed(() => (daily.value?.draft.pactId ? pactDef(daily.value.draft.pactId) : undefined))
+  /**
+   * 今日天道已应:与 core/dailyChallenge.undertakeDaily 同一闸门 `dailyDoneDay >= day`,
+   * 不写等号 —— 时钟回拨到更早日期时等号会让按钮重新可点,点了只弹「今日已完成」。
+   */
+  const dailyDone = computed(() => {
+    const done = endgame.dailyDoneDay
+    return daily.value !== null && typeof done === 'number' && done >= daily.value.day
+  })
 
   /** 层阶轴的两端:三场试炼里最低与最高的锚点阶,轴上那个点才有参照 */
   const tierLimits = tierSpan()

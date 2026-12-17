@@ -284,7 +284,13 @@
    * 写成 Date.now() 时 computed 没有响应式依赖:玩家开着首页跨过午夜,
    * 上面那行「距换日 N」会归零重计,这一格却还停在昨天的「已应」。
    */
-  const dailyTrialLeft = computed(() => endgame.dailyDoneDay !== localDayNum(now.value))
+  // 与 core/dailyChallenge.undertakeDaily 同一闸门 `dailyDoneDay >= day`:时钟回拨到更早日期时
+  // 等号会让首页重新显示「今日天道未应」,实际却已应过、点进试炼页只弹「今日已完成」。
+  const dailyTrialLeft = computed(() => {
+    const done = endgame.dailyDoneDay
+    const today = localDayNum(now.value)
+    return !(typeof done === 'number' && done >= today)
+  })
   /**
    * 坊市还有多久换新:与坊市页同一条口径。
    * 货架还没同步过(stockedAt 为 0)时给 null —— 那时 remainingSec 也是 0,
