@@ -446,3 +446,67 @@ describe('轮回数据整块为 null · sanitize 不许抛', () => {
     expect(p.reincarnation, 'reincarnation 没被重建').toBeTruthy()
   })
 })
+
+/**
+ * 读档 · 区域战绩时间戳上界。
+ * `regionStats.lastUpdateAt` 进 `regionTouchedAt` 的 max 候选,未来值会让
+ * `isRegionRevived` 恒假 —— 该地界永不复苏、倒计时卡死。与 suppressedSince 同口径夹到此刻。
+ */
+describe('坏档 · 区域战绩时间戳不落在未来', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('lastUpdateAt 写成 1e300 归零(无记录);写成未来时刻则夹回现在', () => {
+    const p = usePlayerStore()
+    p.$patch({
+      regionStats: { qingyun: stats({ lastUpdateAt: 1e300 }) },
+      regionWins: { qingyun: 1 },
+      regionWinsLife: { qingyun: 0 }
+    } as never)
+    p.sanitize()
+    expect(p.regionStats.qingyun?.lastUpdateAt, '超出 Date 范围的值按「没有记录」归零').toBe(0)
+
+    const before = Date.now()
+    const future = Date.now() + 90 * 24 * 3600 * 1000
+    p.$patch({ regionStats: { qingyun: stats({ lastUpdateAt: future }) }, regionWins: { qingyun: 1 }, regionWinsLife: { qingyun: 0 } } as never)
+    p.sanitize()
+    expect(p.regionStats.qingyun?.lastUpdateAt, '未来合法时间戳也要夹到此刻').toBeLessThanOrEqual(Date.now())
+    expect(p.regionStats.qingyun!.lastUpdateAt, '夹回的是此刻,不是 0').toBeGreaterThanOrEqual(before)
+  })
+})
+
+/**
+ * 读档 · 道侣「共历」次数上界。
+ * 该值裸插值进道侣弹窗「共历 N 次」,坏档 1e300 会印成 1e+300。
+ */
+describe('坏档 · 道侣共历次数封顶', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('本世道侣与历世同行两处都封顶', () => {
+    const p = usePlayerStore()
+    p.$patch({
+      bond: {
+        daoluId: 'dl_qingli',
+        stage: 'met',
+        fate: 0,
+        trust: 0,
+        accord: 0,
+        shared: 1e300,
+        metAt: 1,
+        fallen: false,
+        departed: false,
+        doneEvents: [],
+        opportunities: 0,
+        nextEventAt: 6,
+        pendingEventId: null,
+        lastKind: null
+      },
+      reincarnation: {
+        ...p.reincarnation,
+        bonds: [{ daoluId: 'dl_yanhui', name: '旧人', stage: 'met', ending: 'accompanied', shared: 1e300 }]
+      }
+    } as never)
+    p.sanitize()
+    expect(p.bond?.shared, '本世共历次数须封顶').toBeLessThan(1e6)
+    expect(p.reincarnation.bonds[0]?.shared, '历世同行共历次数须封顶').toBeLessThan(1e6)
+  })
+})

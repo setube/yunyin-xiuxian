@@ -172,6 +172,38 @@ describe('轮回履历 bad-shape · 读档逐条修形', () => {
     for (const r of p.reincarnation.bonds) renderBond(r)
   })
 
+  /**
+   * 原型链上的键不是阶位/结局:`in` 判定会让 `'toString'` 通过 sanitize,
+   * 而弹窗直接拿它查 `STAGE_NAMES[r.stage]` —— 显出的是函数源码。
+   */
+  it('bonds 与履历里的 stage/ending 写成原型链键时回落默认值', () => {
+    const p = usePlayerStore()
+    p.$patch({
+      reincarnation: {
+        ...p.reincarnation,
+        bonds: [{ daoluId: 'd1', name: '苏姑娘', stage: 'toString', ending: 'constructor', shared: 1 }],
+        lives: [
+          {
+            index: 1,
+            major: 1,
+            realmLabel: '筑基',
+            age: 100,
+            insight: 0,
+            themeId: null,
+            themeResult: null,
+            bond: { name: '苏姑娘', stage: 'toString', ending: 'constructor' },
+            at: 1
+          }
+        ]
+      }
+    } as never)
+    p.sanitize()
+    expect(p.reincarnation.bonds[0]?.stage, '原型键须回落 none').toBe('none')
+    expect(p.reincarnation.bonds[0]?.ending, '原型键须回落 missed').toBe('missed')
+    expect(p.reincarnation.lives[0]?.bond?.stage, '履历里的原型键须清成空串').toBe('')
+    expect(p.reincarnation.lives[0]?.bond?.ending).toBe('')
+  })
+
   it('vow 认不出的 themeId 整块作废,合法命题原样保留', () => {
     const p = usePlayerStore()
     p.$patch({
