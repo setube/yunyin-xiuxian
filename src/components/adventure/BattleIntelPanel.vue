@@ -84,7 +84,7 @@
           {{ pinnedAnalysis.headline }}
         </span>
         <span class="chip-ink border-ink/15 text-[9px]" :class="pinned?.result.win ? 'text-jade' : 'text-cinnabar'">
-          {{ pinned?.result.win ? '胜因' : '败因' }}
+          {{ pinned?.result.win ? '胜因' : pinned?.result.playerHpPct && pinned.result.playerHpPct > 0 ? '未胜' : '败因' }}
         </span>
       </p>
       <ul v-if="pinnedAnalysis.findings.length" class="mt-1.5 space-y-1">
@@ -165,7 +165,9 @@
     if (!b) return null
     const r = b.result
     const first = r.firstMove ? (r.firstMove.playerFirst ? ' · 抢先' : ' · 被抢先') : ''
-    return `此战 ${r.rounds} 回合 · 战后气血 ${Math.round(r.playerHpPct * 100)}% · ${r.win ? '胜' : '负'}${first}`
+    return `此战 ${r.rounds} 回合 · 战后气血 ${Math.round(r.playerHpPct * 100)}% · ${
+      r.win ? '胜' : r.playerHpPct > 0 ? '未胜' : '负'
+    }${first}`
   })
 
   // ---- 此物所知 / 战斗分析 ----

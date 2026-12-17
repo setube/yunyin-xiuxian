@@ -65,6 +65,21 @@ describe('战斗分析', () => {
     expect(a.findings[0]!.text).toBe('无明显短板')
   })
 
+  it('回合耗尽而气血尚存(遁走):不写成败于第 N 回合,也不按掉血归败因', () => {
+    const draw: CombatResult = {
+      win: false,
+      rounds: 30,
+      playerHpPct: 0.4,
+      log: [],
+      stats: { player: stats({ pierceTaken: gn(1200) }), enemy: stats({}) }
+    }
+    const a = analyzeBattle(draw, 'gangdun')!
+    expect(a.headline, '遁走不是被击败').toContain('未分胜负')
+    expect(a.headline).not.toContain('败于')
+    expect(a.findings.some(f => f.text.includes('真伤')), '遁走不该按身死败因逐项归因').toBe(false)
+    expect(a.findings.some(f => f.text.includes('遁走'))).toBe(true)
+  })
+
   it('数据面板行完整', () => {
     const rows = battleDataRows(result(true, stats({})))
     expect(rows.map(r => r.label)).toContain('真伤承伤占比')

@@ -118,7 +118,7 @@ describe('互斥选择钮 · 选中态要对读屏可见', () => {
       expect(readFileSync(file, 'utf-8'), `${file} 少了 ${needle}`).toContain(needle)
     }
   })
-
+})
 
 /**
  * 展开/收起钮必须带 aria-expanded。
@@ -194,4 +194,25 @@ describe('展开钮 · 状态要对读屏可见', () => {
     }
   })
 })
+
+/**
+ * 「回合耗尽而气血尚存」不是被击败 —— 战斗分析的角标不能写「败因」。
+ * 核心也算作 `playerHpPct > 0`(与 exploration 的「遁走 ≠ 身死」同判据),
+ * 正文另给「未分胜负」题首,不再按掉血占比逐项归败因。
+ */
+describe('战斗分析角标 · 遁走不等于败北', () => {
+  it('面板按余血区分「未胜」与「败因」,核心同判据', () => {
+    const panel = readFileSync('src/components/adventure/BattleIntelPanel.vue', 'utf-8')
+    expect(panel, '角标须按余血区分未胜/败因').toContain("'未胜'")
+    expect(panel, '遁走判据须是 playerHpPct > 0').toContain('playerHpPct > 0')
+    expect(panel, '战报行的胜负也须按余血区分未胜/负').toContain("r.win ? '胜' : r.playerHpPct > 0 ? '未胜' : '负'")
+    const analysis = readFileSync('src/core/battleAnalysis.ts', 'utf-8')
+    expect(analysis, '核心须先拦下「气血尚存」再走败因归因').toContain('if (result.playerHpPct > 0)')
+    expect(analysis, '题首须写未分胜负').toContain('未分胜负')
+    // 遁走分支须排在「败于第 N 回合」之前:先拦下,才轮不到败因题首
+    const guardAt = analysis.indexOf('if (result.playerHpPct > 0)')
+    const defeatAt = analysis.indexOf('headline: `败于第')
+    expect(defeatAt, '找不到身死败局的题首').toBeGreaterThan(-1)
+    expect(guardAt, '气血尚存的拦截须在败局题首之前').toBeLessThan(defeatAt)
+  })
 })
