@@ -147,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { QUALITIES, qualityTextColor } from '@/data/qualities'
   import { MAX_EQUIP_TIER, equipmentTemplate } from '@/data/equipment'
   import { useInventoryStore } from '@/stores/inventory'
@@ -164,7 +164,7 @@
    * 分解只认勾选档、须亲手动;收纳只判掉落后的去留,两者互不干扰。
    * 开关归宿主,此处只认 props、回传关闭。
    */
-  defineProps<{ decomposeOpen: boolean; smartOpen: boolean }>()
+  const props = defineProps<{ decomposeOpen: boolean; smartOpen: boolean }>()
   const emit = defineEmits<{ 'close-decompose': []; 'close-smart': [] }>()
 
   const inventory = useInventoryStore()
@@ -238,6 +238,13 @@
 
   /** 清理二步确认态 */
   const cleanConfirm = ref(false)
+  // 弹窗常驻、只切开关:关闭即撤销确认态,免得重开「智能收纳」直接停在确认页
+  watch(
+    () => props.smartOpen,
+    open => {
+      if (!open) cleanConfirm.value = false
+    }
+  )
 
   /**
    * 点下时现算名单(与确认页同源):sweepTargets 恰按 decomposeBatch 成功的「件在包且未锁」筛。

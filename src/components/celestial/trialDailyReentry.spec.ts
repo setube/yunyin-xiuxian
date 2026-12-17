@@ -88,4 +88,19 @@ describe('今日天道 · 重入保护', () => {
     // 「推演中」3 字,远在 ≤8 字的普通状态词上限内 —— 这条防的是有人把它扩写成一句话
     expect('推演中'.length).toBeLessThanOrEqual(8)
   })
+
+  /**
+   * 今日天道的「已完成」判定必须与核心闸门同源。
+   * 核心 undertakeDaily 用 `dailyDoneDay >= day` 挡时钟回拨;界面原先写 `===`,
+   * 回拨到更早日期时按钮重新可点,点了只弹「今日已完成」。
+   */
+  it('完成态与核心同一闸门:用 >= 判已完成,不写等号', () => {
+    const home = readFileSync(resolve(__dirname, '../../views/HomeView.vue'), 'utf-8')
+    expect(SRC, 'TrialPanel 须以 dailyDone 判定完成态').toContain('const dailyDone = computed(')
+    expect(SRC, 'TrialPanel 完成态须用 >= 与核心同源').toMatch(/done\s*>=\s*daily\.value\.day/)
+    expect(SRC, 'TrialPanel 里不许再写 dailyDoneDay === daily.day').not.toContain('dailyDoneDay === daily.day')
+    expect(SRC, 'TrialPanel 的 title/disabled 都该读同一份 dailyDone').toContain('dailyPending || dailyDone ||')
+    expect(home, '首页未应判定须用 >= 与核心同源').toMatch(/done\s*>=\s*today/)
+    expect(home, '首页日课不再用等号判天道').not.toContain('dailyDoneDay !== localDayNum(now.value)')
+  })
 })

@@ -80,6 +80,9 @@
     () => adventure.pendingEventId,
     id => {
       if (!id) return
+      // 新事件到来时,上一件事的结果页必须让位:否则标题换成新事件、正文仍是旧结果,
+      // 且结果页优先于新事件的抉择页,玩家会一直看着旧结果
+      result.value = null
       tierId.value = eventTierOf(id)
       const def = eventDef(id)
       lastTitle.value = def?.title ?? lastTitle.value

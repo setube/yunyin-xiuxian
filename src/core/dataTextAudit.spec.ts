@@ -518,8 +518,15 @@ describe('文案数值对账 · 视图不手抄数量', () => {
     expect(core, 'startExploration 该问统一在途判据').toContain('endgameBusy(useEndgameStore().worldRun, null, null)')
     expect(core, '拒因取判据本体,不再手抄一句').toContain('ui.toast(busy.reason, \'warn\')')
     const view = src('../views/AdventureView.vue')
-    expect(view, '出发前置也要认出远征/秘境在途').toContain('endgameBusy(endgame.worldRun, player.secretRealm, null)')
+    expect(view, '出发前置也要认出远征/秘境/历练在途').toContain('endgameBusy(endgame.worldRun, player.secretRealm, adventure.session)')
     expect(view, '前置拒因同样取判据本体').toContain('ui.toast(busy.reason, \'warn\')')
+    /*
+     * 深链(本世之界带 ?go= 回来)原先在 onMounted 里直接 `modeTarget.value = r`,
+     * 绕过了 chooseMode 的闭关 / 在途闸门 —— 历练在途时还会把出行弹窗盖在战斗面板上。
+     * 故障注入:把 onMounted 改回直接赋值,本条红。
+     */
+    expect(view, '深链须走同一道前置(chooseMode),不许直接开窗').toContain('if (r) chooseMode(r)')
+    expect(view, '深链不许绕过在途闸门直接点亮 modeTarget').not.toMatch(/if \(r\) modeTarget\.value = r/)
     // 秘境入口也归入同一份判据
     const secret = src('./secretRealm.ts')
     expect(secret, '秘境入口该读统一在途判据').toContain('endgameBusy(endgame.worldRun, player.secretRealm, useAdventureStore().session)')

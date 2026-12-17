@@ -311,7 +311,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { usePlayerStore } from '@/stores/player'
   import { useEndgameStore } from '@/stores/endgame'
   import { useAdventureStore } from '@/stores/adventure'
@@ -415,6 +415,8 @@
   function openPrep(id: string): void {
     prepWorldId.value = id
     prepPact.value = null
+    // 奇门是这一次出发的选择,不能沿用上一次留下的门
+    prepGate.value = null
   }
 
   // ---- 进行中远征 ----
@@ -462,11 +464,13 @@
   }
 
   function pickNode(i: 0 | 1): void {
+    abandonConfirm.value = false
     const title = titleOfRun()
     handleOutcome(chooseRouteNode(i), title)
   }
 
   function fightBoss(): void {
+    abandonConfirm.value = false
     const title = titleOfRun()
     handleOutcome(challengeGuardian(), title)
   }
@@ -477,4 +481,11 @@
     abandonConfirm.value = false
     abandonExpedition()
   }
+  // 新一趟远征开始 / 结束都撤销「中道而返」确认态,不串到下一趟
+  watch(
+    () => endgame.worldRun,
+    () => {
+      abandonConfirm.value = false
+    }
+  )
 </script>

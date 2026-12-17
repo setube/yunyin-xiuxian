@@ -83,6 +83,81 @@ describe('不可逆确认的两次点击各写什么', () => {
     expect(src, '关闭时撤销确认态').toContain('if (!open) pillFullId.value = null')
   })
 
+  /**
+   * 同一类残留:收纳弹窗常驻行囊页、只切开关,「清理化尘」确认态原先只在点确认后复位。
+   * 点「清理化尘」后关窗再开,直接停在确认页。
+   */
+  it('收纳弹窗关闭即撤销「清理化尘」确认态', () => {
+    const src = read('components/inventory/DismantleDialog.vue')
+    expect(src, '须监听 smartOpen').toContain('() => props.smartOpen')
+    expect(src, '关闭时撤销确认态').toContain('if (!open) cleanConfirm.value = false')
+    expect(src, 'props 须赋变量才能 watch').toContain('const props = defineProps<')
+  })
+
+  /** 熔炉弹窗:全熔确认态(meltAllArm)原先不在关窗复位之列。 */
+  it('熔炉弹窗关闭同时撤销「确认熔尽」与全熔确认态', () => {
+    const src = read('components/celestial/FurnaceDialog.vue')
+    // 只看 watch 回调体内:文件别处(doMeltAll)本来就有同一句,查全文件会空转
+    const watchAt = src.indexOf('() => props.open,')
+    expect(watchAt, '找不到监听弹窗开关的 watch').toBeGreaterThan(-1)
+    const body = src.slice(watchAt, src.indexOf('\n)', watchAt))
+    expect(body, '关闭时撤销「确认熔尽」').toContain('furnaceConfirm.value = null')
+    expect(body, '关闭时撤销全熔确认态').toContain('meltAllArm.value = false')
+    expect(body, '须判弹窗已关').toContain('if (!open)')
+  })
+
+  /** 器魂页三扇弹窗:close 只切开关,二步确认态原先随开关残留到下一次打开。 */
+  it('器魂页弹窗关闭即撤销散去 / 清理散置 / 凝炼确认态', () => {
+    const src = read('views/SoulsView.vue')
+    // 复位语句在 doDissolve / doRefine / doClearIdle 里本来就有,须限定在各自的 watch 回调体内
+    const idleAt = src.indexOf('watch(idleOpen, open =>')
+    expect(idleAt, '找不到监听闲置弹窗开关的 watch').toBeGreaterThan(-1)
+    const idleBody = src.slice(idleAt, src.indexOf('\n  })', idleAt))
+    expect(idleBody, '须判弹窗已关').toContain('if (!open)')
+    expect(idleBody, '关闲置弹窗时清散去确认').toContain('pendingDissolveUid.value = null')
+    expect(idleBody, '关闲置弹窗时清清理散置确认').toContain('clearIdleArm.value = false')
+    const forgeAt = src.indexOf('watch(forgeOpen, open =>')
+    expect(forgeAt, '找不到监听凝炼弹窗开关的 watch').toBeGreaterThan(-1)
+    const forgeBody = src.slice(forgeAt, src.indexOf('\n  })', forgeAt))
+    expect(forgeBody, '关凝炼弹窗时清凝炼确认').toContain('pendingRefineUid.value = null')
+  })
+
+  /**
+   * 远征准备:择门是这一次出发的选择,openPrep 只重置了契约、漏了门。
+   * 中道而返确认态也只在真点确认后清 —— 换了新一趟远征,确认钮还立着。
+   */
+  it('远征准备重置时也清奇门;远征换趟撤销「确认返还」', () => {
+    const prep = read('components/celestial/ExpeditionPanel.vue')
+    expect(prep, 'openPrep 须重置 prepGate').toContain('prepGate.value = null')
+    const openAt = prep.indexOf('function openPrep(')
+    const prepAt = prep.indexOf('prepGate.value = null', openAt)
+    const endAt = prep.indexOf('\n  }', openAt)
+    expect(prepAt, 'prepGate 重置须在 openPrep 内').toBeGreaterThan(-1)
+    expect(prepAt, 'prepGate 重置须在 openPrep 内').toBeLessThan(endAt)
+    /*
+     * 复位语句在 abandonRun 里本来就有,`() => endgame.worldRun` 在 run 的 computed 里也有 ——
+     * 查全文件会空转,须限定在这两处各自的函数体 / watch 回调里。
+     */
+    const watchAt = prep.indexOf('() => endgame.worldRun,\n')
+    expect(watchAt, '找不到监听 worldRun 的 watch').toBeGreaterThan(-1)
+    const watchBody = prep.slice(watchAt, prep.indexOf('\n  )', watchAt))
+    expect(watchBody, 'worldRun 变化时撤确认态').toContain('abandonConfirm.value = false')
+    const pickAt = prep.indexOf('function pickNode(')
+    const pickBody = prep.slice(pickAt, prep.indexOf('\n  }', pickAt))
+    expect(pickBody, '选了节点即撤确认态').toContain('abandonConfirm.value = false')
+    const bossAt = prep.indexOf('function fightBoss(')
+    const bossBody = prep.slice(bossAt, prep.indexOf('\n  }', bossAt))
+    expect(bossBody, '打了首领即撤确认态').toContain('abandonConfirm.value = false')
+  })
+
+  /** 装备详情换件复位原先漏了自动重铸面板的展开态。 */
+  it('装备详情换件/关闭时复位自动重铸展开态', () => {
+    const src = read('components/equipment/EquipmentDetailDialog.vue')
+    const watchAt = src.indexOf('() => inst.value?.uid,')
+    const body = src.slice(watchAt, watchAt + 260)
+    expect(body, '自动重铸展开态须随换件复位').toContain('autoOpen.value = false')
+  })
+
   /** 故障注入:把第一步的 cleanConfirm = true 改成直接 smartClean(),本用例红。 */
   it('收纳的整包清理先列名单,第二步才化尘', () => {
     const src = read('components/inventory/DismantleDialog.vue')

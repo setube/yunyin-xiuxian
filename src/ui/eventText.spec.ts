@@ -30,4 +30,23 @@ describe('choiceHintText', () => {
     expect(src).toContain('choiceHintText(choice, tier)')
     expect(src).not.toContain('choice.hint')
   })
+
+  /**
+   * 新事件到来时须把上一件的结算结果清掉。
+   * 原先 watch(pendingEventId) 只更新 tier/lastTitle/narrative,不清 result ——
+   * 玩家停在旧结果页时来了新事件,标题换成新事件、正文还是旧结果,且结果页压着新抉择页。
+   */
+  it('新事件到来时清掉上一件的 result', () => {
+    const src = readFileSync(resolve(__dirname, '../components/adventure/EventDialog.vue'), 'utf8')
+    const watchAt = src.indexOf('() => adventure.pendingEventId,')
+    expect(watchAt, '找不到 pendingEventId 的 watcher').toBeGreaterThan(-1)
+    // 切到该 watcher 块结尾(同缩进的 `  )`),不按固定字数切 —— 注释一长就截不到后面
+    const body = src.slice(watchAt, src.indexOf('\n  )', watchAt))
+    expect(body, '找不到 watcher 结尾').toContain('tierId.value = eventTierOf(id)')
+    expect(body, '判空之后须清旧结果').toMatch(/if\s*\(!id\)\s*return[\s\S]*?result\.value = null/)
+    // 清结果须排在新事件信息之前:先清再立,不会出现「新标题 + 旧结果」那一帧
+    const clearAt = body.indexOf('result.value = null')
+    const tierAt = body.indexOf('tierId.value = eventTierOf(id)')
+    expect(clearAt, '清旧结果须在算档位之前').toBeLessThan(tierAt)
+  })
 })
