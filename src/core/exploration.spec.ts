@@ -824,6 +824,46 @@ describe('战斗页血条读数 · 条与数字同源', () => {
 })
 
 /**
+ * 新一程出发时 lastBattle 还留着上一程的战报,而页面会立刻挂载 CombatPanel:
+ * 旧实现里挂载即回放这份旧战报,玩家在新一程首战落地前看到的是上一程的敌人与日志。
+ */
+describe('新一程不继承上一程战报', () => {
+  let pinia: Pinia
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+  })
+
+  it('收兵后旧战报仍留档;新一程出发即清掉,战斗页不显示旧敌', async () => {
+    const player = usePlayerStore()
+    const adventure = useAdventureStore()
+    player.initCharacter('新程', { roots: [] } as never)
+    const old = {
+      enemyName: '上一程的赤目野狼',
+      enemyIcon: 'paw',
+      enemyId: FOE,
+      isBoss: false,
+      result: { win: true, log: [{ t: 'hit', text: '上一程的旧日志' }], rounds: 3, playerHpPct: 1 },
+      at: Date.now() - 60_000
+    } as never
+    forgeSession(Date.now())
+    adventure.recordBattle(old)
+    stopExploration('manual')
+    expect(adventure.lastBattle, '收兵后旧战报仍该留档').not.toBeNull()
+
+    expect(startExploration('qingyun', 'normal'), '新一程该能出发').toBe(true)
+    expect(adventure.lastBattle, '新一程不该继承上一程战报').toBeNull()
+
+    const app = createSSRApp(CombatPanel)
+    app.use(pinia)
+    const html = await renderToString(app)
+    expect(html, '战斗页不许显示上一程的敌人').not.toContain('上一程的赤目野狼')
+    expect(html, '战斗页不许显示上一程的日志').not.toContain('上一程的旧日志')
+    expect(html, '新一程尚未交战,应显示寻敌中').toContain('寻敌中')
+  })
+})
+
+/**
  * 际遇率必须封顶 1。
  *
  * 在线走 `rng.chance(p)`,p > 1 只是恒真、不出错;

@@ -471,6 +471,11 @@ export const useAdventureStore = defineStore(
       }
       eventMemories.value = fixedMemories
       lastBattle.value = sanitizeLastBattle(lastBattle.value)
+      // 旧档可能留着上一程的战报:会话换新了,lastBattle 还是旧的。早于本程出发时刻的
+      // 不属于当前这一程,清掉;本程内的战报(at >= startedAt)照旧留下。
+      if (session.value && lastBattle.value && lastBattle.value.at < session.value.startedAt) {
+        lastBattle.value = null
+      }
       mortalWorld.value = sanitizeMortalWorld(mortalWorld.value)
     }
 
@@ -484,6 +489,15 @@ export const useAdventureStore = defineStore(
       }
       if (!regionDef(s.regionId)) return
       if (!Number.isFinite(s.endsAt) || !Number.isFinite(s.nextBattleAt)) return
+      /*
+       * 新一程开始(lastBattle 属于上一程):清掉上一程战报。
+       *
+       * 战报跨会话留存是为了收兵后还能看到最后一战;但新一程出发时 sessionActive
+       * 立刻为真、CombatPanel 随即挂载,会把这份旧战报当作本程战事铺开 ——
+       * 玩家在新一程首场战斗落地前(最长十余秒)看到的是上一程的敌人与日志。
+       * 同一程内的更新(战斗记账、际遇结算、离线续算)startedAt 不变,不清本程战报。
+       */
+      if (session.value === null || session.value.startedAt !== s.startedAt) lastBattle.value = null
       session.value = s
     }
 
