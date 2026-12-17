@@ -1003,6 +1003,11 @@ export interface OfflineSummary {
 
 // ============ 历练会话 ============
 export interface AdventureSession {
+  /**
+   * 这一程的身份(新一程换新 id)。战报归属、换程清旧战报按它判,不靠墙钟时间 ——
+   * 墙钟会被回拨,同一毫秒也能结束再开一程。旧存档可缺,读档时补一个。
+   */
+  id?: string
   regionId: string
   mode: ExploreMode
   startedAt: number

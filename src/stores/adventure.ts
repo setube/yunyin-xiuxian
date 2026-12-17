@@ -5,6 +5,7 @@ import type { AdventureSession, CombatResult, CombatSideStats, FoeOrigin, FoeOri
 import { persistConfig } from '@/utils/storage'
 import { cmp, gn, gnZero } from '@/utils/gnum'
 import { regionDef, unlockClosure } from '@/data/regions'
+import { uid } from '@/utils/id'
 
 /**
  * 一场历练里各项计数的读档上界。
@@ -270,6 +271,7 @@ function sanitizeLastBattle(raw: unknown): LastBattleView | null {
       firstMove: sanitizeFirstMove(r.firstMove)
     },
     at: asTimestamp(b.at, 0),
+    sessionId: typeof b.sessionId === 'string' && b.sessionId ? b.sessionId : undefined,
     loot: b.loot === undefined ? undefined : asStringArray(b.loot),
     enemyPower: b.enemyPower === undefined ? undefined : gnStrict(b.enemyPower),
     playerPower: b.playerPower === undefined ? undefined : gnStrict(b.playerPower),
@@ -291,6 +293,8 @@ export interface LastBattleView {
   foeKnown?: boolean
   result: CombatResult
   at: number
+  /** 这场战报属于哪一程(id 存在时按它归属,不靠墙钟时间);旧存档无此栏 */
+  sessionId?: string
   /** 本场战利品明细(含翻倍提示);旧存档无此栏,按空数组处理 */
   loot?: string[]
 }
@@ -386,6 +390,8 @@ export const useAdventureStore = defineStore(
         } else {
           session.value = {
             ...s,
+            // 新一程的身份:旧存档没有就补一枚,此后战报归属按它判(墙钟可回拨,同毫秒也能换程)
+            id: typeof s.id === 'string' && s.id ? s.id : uid(),
             mode: exploreModeOf(s.mode),
             startedAt: asTimestamp(s.startedAt, 0),
             endsAt,
@@ -471,10 +477,20 @@ export const useAdventureStore = defineStore(
       }
       eventMemories.value = fixedMemories
       lastBattle.value = sanitizeLastBattle(lastBattle.value)
-      // 旧档可能留着上一程的战报:会话换新了,lastBattle 还是旧的。早于本程出发时刻的
-      // 不属于当前这一程,清掉;本程内的战报(at >= startedAt)照旧留下。
-      if (session.value && lastBattle.value && lastBattle.value.at < session.value.startedAt) {
-        lastBattle.value = null
+      /*
+       * 旧档可能留着上一程的战报。归属优先按会话身份(sessionId === session.id):
+       * 有 id 时只看 id —— 墙钟被回拨后本程战报的 at 可能小于 startedAt,不能按时间误清;
+       * 旧存档两处都没 id 时退回时间判据,且会话出发点坏了(startedAt <= 0)就无法证明
+       * 战报属于本程,整份清掉,免得上一程战报被当成这一程的。
+       */
+      if (session.value && lastBattle.value) {
+        const b = lastBattle.value
+        const s = session.value
+        if (b.sessionId && s.id) {
+          if (b.sessionId !== s.id) lastBattle.value = null
+        } else if (s.startedAt <= 0 || b.at < s.startedAt) {
+          lastBattle.value = null
+        }
       }
       mortalWorld.value = sanitizeMortalWorld(mortalWorld.value)
     }
@@ -497,8 +513,14 @@ export const useAdventureStore = defineStore(
        * 玩家在新一程首场战斗落地前(最长十余秒)看到的是上一程的敌人与日志。
        * 同一程内的更新(战斗记账、际遇结算、离线续算)startedAt 不变,不清本程战报。
        */
-      if (session.value === null || session.value.startedAt !== s.startedAt) lastBattle.value = null
+      const prev = session.value
+      if (prev === null || sessionKeyOf(prev) !== sessionKeyOf(s)) lastBattle.value = null
       session.value = s
+    }
+
+    /** 会话身份:新一程拿新 id;没有 id 的旧调用/旧档退回出发时刻作键 */
+    function sessionKeyOf(s: AdventureSession): string {
+      return s.id || `t${s.startedAt}`
     }
 
     function unlock(regionId: string): boolean {
@@ -566,7 +588,8 @@ export const useAdventureStore = defineStore(
     }
 
     function recordBattle(view: LastBattleView): void {
-      lastBattle.value = view
+      // 记下这场的归属:新一程开打前的旧战报即使时间戳早于/晚于 startedAt 都按身份判
+      lastBattle.value = { ...view, sessionId: view.sessionId ?? session.value?.id }
     }
 
     function setMortalWorld(w: import('@/core/mortalWorldGen').MortalWorld | null): void {

@@ -612,6 +612,19 @@ export function resolveCombat(
   }
 }
 
+/** 战斗结局三分类:胜 / 遁走(回合耗尽而气血尚存,无功而返) / 败北(气血耗尽) */
+export type BattleOutcome = 'win' | 'flee' | 'defeat'
+
+/**
+ * 战斗结局的唯一判据。
+ * 回合耗尽而气血尚存不是被击败(exploration 按它判「遁走 ≠ 身死」,分析面板与战报行也按它分档),
+ * 别处不许再自己写一遍 `playerHpPct > 0` —— 改口径只改这一处。
+ */
+export function battleOutcomeOf(result: Pick<CombatResult, 'win' | 'playerHpPct'>): BattleOutcome {
+  if (result.win) return 'win'
+  return result.playerHpPct > 0 ? 'flee' : 'defeat'
+}
+
 /** 战力估算用:双方快照的简化胜率(离线结算取样) */
 export function sampleWinRate(pSnap: CombatantSnap, eSnap: CombatantSnap, rng: RandomService, samples = 3, rules?: CombatRules): number {
   let wins = 0
