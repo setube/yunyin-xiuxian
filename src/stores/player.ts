@@ -56,6 +56,9 @@ const BOND_EVENT_CAP = 100
 /** 道侣机缘的间隔次数,与 `daoluService` 的 EVENT_GAP 同值(那边是私有常量,不便导出) */
 const BOND_EVENT_GAP = 6
 
+/** 道侣「共历」次数的读档上界:最高阶门槛才 4,正常值是个位数,取一万已极宽 */
+const BOND_SHARED_MAX = 10_000
+
 /**
  * 宿敌「败我 N 次」的读档上界。
  *
@@ -595,8 +598,8 @@ export const usePlayerStore = defineStore(
           bond: bond
             ? {
                 name: typeof bond.name === 'string' ? bond.name : '',
-                stage: typeof bond.stage === 'string' && bond.stage in STAGE_NAMES ? bond.stage : '',
-                ending: typeof bond.ending === 'string' && bond.ending in ENDING_NAMES ? bond.ending : ''
+                stage: typeof bond.stage === 'string' && Object.prototype.hasOwnProperty.call(STAGE_NAMES, bond.stage) ? bond.stage : '',
+                ending: typeof bond.ending === 'string' && Object.prototype.hasOwnProperty.call(ENDING_NAMES, bond.ending) ? bond.ending : ''
               }
             : null,
           at: Math.max(0, Math.floor(asTimestamp(l.at, 0)))
@@ -617,9 +620,10 @@ export const usePlayerStore = defineStore(
         out.push({
           daoluId: typeof r.daoluId === 'string' ? r.daoluId : '',
           name: typeof r.name === 'string' ? r.name : '',
-          stage: (typeof r.stage === 'string' && r.stage in STAGE_NAMES ? r.stage : 'none') as BondStage,
-          ending: (typeof r.ending === 'string' && r.ending in ENDING_NAMES ? r.ending : 'missed') as BondEnding,
-          shared: Math.max(0, Math.floor(asFiniteNumber(r.shared, 0, 0)))
+          // 固有属性:原型链上的 `toString` 等也满足 `in`,坏档会读出函数源码渲进弹窗
+          stage: (typeof r.stage === 'string' && Object.prototype.hasOwnProperty.call(STAGE_NAMES, r.stage) ? r.stage : 'none') as BondStage,
+          ending: (typeof r.ending === 'string' && Object.prototype.hasOwnProperty.call(ENDING_NAMES, r.ending) ? r.ending : 'missed') as BondEnding,
+          shared: Math.max(0, Math.floor(asFiniteNumber(r.shared, 0, 0, BOND_SHARED_MAX)))
         })
       }
       return out
@@ -1015,7 +1019,7 @@ export const usePlayerStore = defineStore(
             fate: clamp100(b.fate),
             trust: clamp100(b.trust),
             accord: clamp100(b.accord),
-            shared: Math.floor(asFiniteNumber(b.shared, 0, 0)),
+            shared: Math.floor(asFiniteNumber(b.shared, 0, 0, BOND_SHARED_MAX)),
             metAt: asFiniteNumber(b.metAt, Date.now(), 0),
             fallen: b.fallen === true,
             departed: b.departed === true,
@@ -1195,7 +1199,15 @@ export const usePlayerStore = defineStore(
           // 受伤占比 0~1(界面乘 100)
           avgDamageTakenPct: asFiniteNumber(st.avgDamageTakenPct, 0, 0, 1),
           consecutiveWins: Math.floor(asFiniteNumber(st.consecutiveWins, 0, 0, WIN_STREAK_CAP)),
-          lastUpdateAt: asFiniteNumber(st.lastUpdateAt, 0, 0),
+          /*
+           * 它进 worldMemory.regionTouchedAt 的 max 候选:坏档/时钟调快的未来值会让
+           * isRegionRevived 的 `now - touchedAt > 72h` 恒假,该地界永不复苏。
+           * 与 suppressedSince / clearedAt 同口径:按时间戳修形,未来值夹到此刻。
+           */
+          lastUpdateAt: (() => {
+            const at = asTimestamp(st.lastUpdateAt, 0)
+            return at > 0 ? Math.min(at, Date.now()) : 0
+          })(),
           // 有世号原样留(旧世的不参与判据);老档无世号按当前世认,不追溯没收
           life: Number.isFinite(rawLife) ? Math.floor(rawLife) : statsLife
         }
@@ -1237,12 +1249,20 @@ export const usePlayerStore = defineStore(
           .map(([id, n]) => [id, Math.floor(asFiniteNumber(n, 0, 0, REGION_WINS_MAX))])
       )
       // 老档无世号按当前世认,同 regionStats.life 口径
-      const rawWinsLife = asNumberRecord(regionWinsLife.value, Number.NaN)
+      /*
+       * 此处**不能**传 min=Number.NaN:asNumberRecord 的夹取是 `Math.max(min, raw)`,
+       * 而 `Math.max(NaN, raw)` 恒为 NaN —— 所有世号都变成非有限值,随后统一回落成
+       * 当前世号,旧世胜场就在读档后「复活」成本世胜场(新世镇压立刻判繁盛)。
+       * 负值不在这里夹:下面的 `at >= 0` 会判假并回落,与坏档同义。
+       */
+      const rawWinsLife = asNumberRecord(regionWinsLife.value)
       const fixedWinsLife: Record<string, number> = {}
       for (const id of Object.keys(regionWins.value)) {
         if (!regionDef(id)) continue
         const at = rawWinsLife[id]
-        fixedWinsLife[id] = at !== undefined && Number.isFinite(at) && at >= 0 ? Math.floor(at) : count
+        // 世号不可能大于当前世号:1e300 这类有限巨值按坏档处理,回落当前世(旧世号保留)
+        fixedWinsLife[id] =
+          at !== undefined && Number.isFinite(at) && at >= 0 && at <= count ? Math.floor(at) : count
       }
       regionWinsLife.value = fixedWinsLife
       // `identityService` 对它调 `Object.entries`、师承推荐与遗产回声按下标读:`null` 即抛错

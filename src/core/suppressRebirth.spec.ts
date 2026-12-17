@@ -240,4 +240,38 @@ describe('转世不残留产出型镇压', () => {
     player.regionWinsLife = { ...player.regionWinsLife, hongmeng: player.suppressLife }
     expect(regionRecallFor('hongmeng').prosperity).toBe('stable')
   })
+
+  /**
+   * 读档时世号必须保住:旧世胜场不能在新世复活。
+   *
+   * sanitize 原先写 `asNumberRecord(regionWinsLife.value, Number.NaN)`,
+   * 而 asNumberRecord 的夹取是 `Math.max(min, raw)` —— `Math.max(NaN, raw)` 恒 NaN,
+   * 每个世号都成了非有限值并回落成当前世号,旧世胜场直接变成「本世胜场」。
+   */
+  it('读档(sanitize)后旧世世号不丢:regionWinsOfThisLife 仍认上一世', () => {
+    const player = usePlayerStore()
+    player.regionWins = { hongmeng: FLOURISH_WINS }
+    player.regionWinsLife = { hongmeng: 0 }
+    player.suppressLife = 1
+    player.suppressedRegions = ['hongmeng']
+    player.suppressedSince = { hongmeng: Date.now() }
+    player.reincarnation = { ...player.reincarnation, count: 1 }
+    player.sanitize()
+
+    expect(player.regionWinsLife.hongmeng, '世号被 NaN 洗成了当前世').toBe(0)
+    expect(regionWinsOfThisLife(player, 'hongmeng'), '新世本世胜场须是 0').toBe(0)
+    expect(regionRecallFor('hongmeng').prosperity, '正在镇压、一场未打不该判繁盛').toBe('chaos')
+  })
+
+  it('世号写成 1e300 这类有限巨值按坏档回落当前世,不当成旧世', () => {
+    const player = usePlayerStore()
+    player.regionWins = { hongmeng: STABLE_WINS }
+    player.regionWinsLife = { hongmeng: 1e300 }
+    player.suppressLife = 1
+    player.reincarnation = { ...player.reincarnation, count: 1 }
+    player.sanitize()
+
+    expect(player.regionWinsLife.hongmeng, '大于当前世号的世号须回落当前世').toBe(1)
+    expect(regionWinsOfThisLife(player, 'hongmeng'), '回落当前世后按本世胜场算').toBe(STABLE_WINS)
+  })
 })
